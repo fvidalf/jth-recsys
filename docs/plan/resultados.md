@@ -4,6 +4,31 @@ Parte del [plan general](general.md). Describe qué se construye en el notebook 
 y con qué decisiones de diseño. Las secciones siguen el orden del notebook. Donde una
 decisión es una opción por defecto que todavía se puede ajustar, se indica.
 
+## Estado (2026-11-28)
+
+Bloques 1 a 3 hechos en `scripts/02_resultados_finales_v3.ipynb`, congelados en
+`results/v3_frozen.json` y evaluados una vez en test. El modelo secuencial (§5), el boosting
+(§7) y la descomposición del CF en código (§11) no se construyeron y esperan confirmación del
+equipo. Decisiones que se tomaron al implementar y que el plan no fijaba:
+
+- **Grilla de λ del filtro aprendido**: potencias de dos de 1/256 a 16, más 0 e ∞. Con la
+  primera extensión (1/16 a 16) el óptimo de LR quedó en el borde inferior, y se extendió de
+  nuevo antes de congelar, como indica §3.1. El óptimo final de LR es λ = 1/32.
+- **Regla para pasar a test** (§3.2): un modelo base pasa con su escalera solo si su mejor
+  versión filtrada alcanza en P2 el MRR de LR sin filtro. Pasan LR y TF-IDF. Las variantes de
+  campos distintas de "sin `job_category` ni `expertise_area`" quedan en el anexo de validación.
+- **Familias del v2** (fusión de rangos original, mezcla por historial, mezcla aprendida): no
+  se vuelven a correr. El v3 muestra sus resultados de test tal como quedaron (`v2_test.csv`).
+- **RRF limpio**: la grilla incluye la compuerta (LR solo para candidatos nuevos), como en el
+  v2, además de α. Ambos se eligen en P1.
+- **Escalera del ensamble**: cada escalón busca en todo el símplex (se permiten pesos cero). El
+  escalón "LR + suave fijo" conserva la fórmula de LR (log p); las mezclas usan min-max.
+- **Perfil dinámico**: el máximo se pondera por el peso de recencia de cada proceso (ventana o
+  decaimiento). La configuración que entra al ensamble se elige con el filtro suave fijo, que
+  es el que el ensamble aplica después de combinar. Resultó promedio con ventana de 30 días.
+- **Empates**: LR conserva el orden estable del código oficial; el resto usa la prioridad fija
+  con semilla 42.
+
 ## 0. Preparación
 
 - El notebook v3 parte del v2 (`scripts/01_datos_y_validacion_v2.ipynb`) y reutiliza su

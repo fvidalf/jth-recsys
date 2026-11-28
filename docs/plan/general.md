@@ -39,19 +39,29 @@ mezcla ponderada con filtro suave fijo alcanza un MRR de 0,358, frente a 0,286 d
 diferencia de +0,072 [0,061; 0,084]. TF-IDF con filtro suave aprendido alcanza 0,357 y es el
 mejor en candidatos nuevos. Todo esto vive en el notebook v2.
 
-La Etapa 2 no ha comenzado. Tampoco las correcciones pedidas en el feedback del informe
-intermedio.
+El notebook v3 (`scripts/02_resultados_finales_v3.ipynb`) está construido y ejecutado de
+punta a punta. Incluye las correcciones del feedback (bloques 1 y 2 de
+[`resultados.md`](resultados.md)) y el perfil dinámico de la oferta de la Etapa 2 (bloque 3).
+Se congeló en `results/v3_frozen.json` antes de tocar test y la segunda corrida de test se
+ejecutó una sola vez (`results/v3_test.csv`). La mezcla de LR, CF y el perfil dinámico con el
+filtro compartido alcanza un MRR de 0,453, frente a 0,286 de LR, con una diferencia de +0,167
+[0,140; 0,194] (+0,177 en candidatos con historial y +0,160 en nuevos). El perfil dinámico
+solo es el mejor modelo individual (0,441 con filtro suave fijo).
+
+Quedan sin construir el modelo secuencial (§5), el boosting (§7) y la descomposición del CF
+limpio en código (§11). Ninguno empieza sin que el equipo lo confirme, y cualquiera que entre
+al paper como resultado de test necesitaría un nuevo congelamiento y una tercera corrida.
 
 ## 3. Versiones de los archivos
 
 | Archivo | Estado |
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (notebook v1) | Obsoleto. Lo reemplaza el v2, que reproduce sus números. Se conserva como historia. |
-| `scripts/01_datos_y_validacion_v2.ipynb` (notebook v2) | Registro congelado de la Etapa 1 y del informe intermedio. Es la referencia vigente hasta que exista el v3. |
-| Notebook v3 | Por construir. Será el proyecto completo para la entrega final. Ver [`resultados.md`](resultados.md). |
+| `scripts/01_datos_y_validacion_v2.ipynb` (notebook v2) | Registro congelado de la Etapa 1 y del informe intermedio. No se modifica. |
+| `scripts/02_resultados_finales_v3.ipynb` (notebook v3) | Vigente. Proyecto completo para la entrega final, con su congelamiento y la segunda corrida de test. Ver [`resultados.md`](resultados.md). |
 | `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | Obsoletos. Leen el notebook v1. Se conservan como historia. |
 | `scripts/check_v2_reproduces_v1.py` | Histórico. Comprobó que el v2 reproduce al v1. |
-| `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | Vigentes hasta que el v3 absorba la ablación de campos de TF-IDF. |
+| `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | Reemplazados por la sección 3 del v3 (`results/v3_tfidf_fields.csv`). Se conservan como historia. |
 
 ## 4. Principios que rigen todo el trabajo
 

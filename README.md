@@ -17,8 +17,11 @@ Working with a coding agent? Read [`AGENTS.md`](AGENTS.md) first.
   on validation, frozen in `results/v2_frozen.json` and evaluated once on test
   (`results/v2_test.csv`). Best: weighted blend + fixed soft filter, MRR 0.358 vs 0.286 for
   LR (difference +0.072, 95 % CI [0.061, 0.084]). Source: notebook v2.
-- **In progress:** Stage 2 (job-centric model) and the fixes asked for in the midterm feedback,
-  in a new notebook v3, for the poster (2026-12-03) and the paper (2026-12-08).
+- **Final results** (notebook v3, 2026-11-28). The midterm fixes and Stage 2's dynamic job
+  profile, chosen on validation with one rule, frozen in `results/v3_frozen.json` and evaluated
+  once on test (`results/v3_test.csv`, the project's second test run). Best: blend of LR, CF
+  and the job profile with the shared activity filter, MRR 0.453 vs 0.286 for LR (+0.167,
+  95 % CI [0.140, 0.194]; +0.177 on warm and +0.160 on new candidates).
 - **Plan:** [`docs/plan/general.md`](docs/plan/general.md), with sub-plans for results, poster
   and paper.
 
@@ -49,10 +52,11 @@ the figures and tables by the scripts in the table below.
 | Figures | `uv run python scripts/figuras.py` | `figures/fig_*.png`, `results/tabla_cobertura.tex` |
 | Our baselines on the official split | `uv run python scripts/run_baselines.py --split upstream` | `results/baselines_upstream.csv` |
 | Paper vs official re-run vs ours | `uv run python scripts/compare.py` | `results/comparison.md` |
-| Reference models on validation (cache for notebook v2) | `uv run python scripts/run_references.py --split val` | `data/cache/references/` |
-| Reference models on test (needs `results/v2_frozen.json`) | `uv run python scripts/run_references.py --split test` | `data/cache/references/` |
+| Reference models on validation (cache for notebooks v2 and v3) | `uv run python scripts/run_references.py --split val` | `data/cache/references/` |
+| Reference models on test (needs a committed freeze) | `uv run python scripts/run_references.py --split test` | `data/cache/references/` |
 | Stage 1: validation, selection, freeze, test | run `scripts/01_datos_y_validacion_v2.ipynb` | `results/v2_*.csv`, `results/v2_frozen.json` |
-| TF-IDF field ablation on validation (to be absorbed by v3) | `uv run python scripts/tfidf_campos.py` | `results/v2_tfidf_campos.csv` |
+| Final results: validation, freeze, second test run, tables and figures | run `scripts/02_resultados_finales_v3.ipynb` | `results/v3_*.csv`, `results/v3_frozen.json`, `results/tabla_v3_*.tex`, `figures/v3_*.png` |
+| *Superseded by v3:* TF-IDF field ablation on validation | `uv run python scripts/tfidf_campos.py` | `results/v2_tfidf_campos.csv` |
 | *Obsolete (reads notebook v1):* validation results | `uv run python scripts/resultados_validacion.py` | `results/validacion_*.csv`, `results/tabla_componentes.tex`, `results/tabla_aportes.tex` |
 | *Obsolete (reads notebook v1):* validation figures | `uv run python scripts/figuras_notebook.py` | `figures/fig_*.png`, `results/figuras_notebook.csv` |
 | Tests | `uv run pytest` | |
@@ -65,8 +69,8 @@ out of git because nothing we report uses them.
 | Notebook | Status |
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete**, superseded by v2. Kept for history. Its numbers (51 configurations, intervals on the same queries used to choose) are not the midterm's. |
-| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | **Midterm, frozen.** Source of every midterm number. Current reference until v3 exists. |
-| Notebook v3 | **In progress**, in English. Will hold every result, table and figure of the final deliverables. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
+| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | **Midterm, frozen.** Source of every midterm number. |
+| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Final deliverables.** In English; every result, table and figure of the poster and the paper. Re-running it needs `data/`, `external/JTH`, `uv sync` and the reference caches of `scripts/run_references.py` (val and test, ~25 min each); the notebook itself takes ~25 min. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
 
 Notebook v2 reserves the last 12.5 % of the official training period as validation (from
 2023-07-21: 29,599 training processes, 4,231 validation processes, 4,208 queries), split in
@@ -92,12 +96,17 @@ src/jth/fusion.py        score blends, rank fusion, learned blend
 src/jth/ranking.py       ranking, tie-breaks, metrics on ranks
 src/jth/systems.py       systems as compositions of the pieces above
 src/jth/uncertainty.py   paired block bootstrap
+src/jth/activity_filters.py  v3 filters by rate, with both limits (fixed, learned, hard)
+src/jth/grid.py          v3 one-pass grids, selection, paired ladders, booktabs tables
+src/jth/ensemble.py      v3 multi-component blend with the shared filter, clean RRF
+src/jth/profile.py       v3 Stage 2 dynamic job profile
+src/jth/pipeline.py      v3 preparation shared by validation and test
 scripts/                 entry points (table above) and notebooks (see Notebooks)
 docs/plan/               plan for the final deliverables
 tests/                   metric formulas, no-leakage, catalog-filter and Stage 1 checks
 external/JTH/            official code (submodule, pinned, untouched)
 results/                 result summaries (.csv/.md); .tex tables and prediction files are git-ignored
-figures/                 report figures (git-ignored, from scripts/figuras.py and figuras_notebook.py)
+figures/                 report figures (git-ignored, from scripts/figuras.py and notebook v3)
 references/              recsys.bib (cited in the report); candidatas.bib and revision.bib (verified, not yet cited)
 docs/                    course feedback, plan, report style guide; local PDFs (git-ignored)
 ```

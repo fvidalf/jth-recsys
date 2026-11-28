@@ -23,7 +23,11 @@ paper's own protocol, and to measure what each of our components adds:
 
 **Status.** Stage 1 (filter + ensemble) is done and frozen: `results/v2_frozen.json`, test
 evaluated once in `results/v2_test.csv` (weighted blend + fixed soft filter: MRR 0.358 vs
-0.286 for LR). Stage 2 and the fixes asked for in the midterm feedback are pending. **The
+0.286 for LR). Notebook v3 (`scripts/02_resultados_finales_v3.ipynb`) adds the midterm fixes
+and Stage 2's dynamic job profile, froze `results/v3_frozen.json` and ran the second test run
+once (`results/v3_test.csv`): the LR + CF + profile blend with the shared filter reaches MRR
+0.453 vs 0.286 for LR (+0.167 [0.140, 0.194]). The sequential model (GRU), boosting and the CF
+decomposition are not built and need the team's go-ahead. **The
 plan for the final deliverables is in [`docs/plan/general.md`](docs/plan/general.md)**, with
 one sub-plan per part. Read it before working, and keep it up to date when a decision
 changes.
@@ -73,8 +77,11 @@ These keep our numbers comparable with the paper. Do not break them without the 
   Validation is the last 12.5 % of the official train (from 2023-07-21), split in time into
   P1 (to 2023-12-13: choose parameters) and P2 (from 2023-12-14: compare systems). The
   configuration is frozen in a file before test is run, and test is run once per freeze.
-  Stage 1 is frozen in `results/v2_frozen.json`. Notebook v3 gets its own freeze and a second
-  test run, which the paper must disclose as such.
+  Stage 1 is frozen in `results/v2_frozen.json`. Notebook v3 is frozen in
+  `results/v3_frozen.json` and its test was run once (the project's second test run, which the
+  paper must disclose as such). Its test rankings are cached under the hash of that freeze, so
+  re-running the notebook reads them back. Changing anything that the freeze covers (selection,
+  `src/jth/*.py`) means a new freeze and a third test run, which needs the team's agreement.
 - **Comparisons change one thing at a time** against a shared control (same filter
   parameters, same CF version, same selection rule). See `docs/plan/general.md`, section 4.
 - **Say whose number it is.** Paper-reported numbers are in `results/paper_reported.csv`.
@@ -95,12 +102,12 @@ script are a gap to fix.
 | File | Status |
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete.** Superseded by v2, which reproduces its numbers. Kept for history. |
-| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | Frozen record of Stage 1 and of the midterm (335 configurations, P1/P2, single test run). Current reference until v3 exists. |
-| Notebook v3 | To build, in English. The whole project for the final deliverables. Plan: `docs/plan/resultados.md`. |
+| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | Frozen record of Stage 1 and of the midterm (335 configurations, P1/P2, single test run). Not modified; v3 shows its test results as a record. |
+| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Current.** In English, the whole project for the final deliverables: 2,092 validation configurations, freeze in `results/v3_frozen.json`, second test run. Exports `results/v3_*.csv`, `results/tabla_v3_*.tex` and `figures/v3_*.png`. Mechanics in `src/jth/activity_filters.py`, `grid.py`, `ensemble.py`, `profile.py`, `pipeline.py`. Plan: `docs/plan/resultados.md`. |
 | `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | **Obsolete.** They read notebook v1. Kept for history; don't use them. |
 | `scripts/check_v2_reproduces_v1.py` | Historical check that v2 reproduces v1. |
-| `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | TF-IDF field ablation, outside the notebook. Current until v3 absorbs it. |
-| `scripts/run_references.py` | Runs the official reference models on the validation or test split, with a cache. Used by v2. |
+| `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | **Superseded** by v3, Section 3 (`results/v3_tfidf_fields.csv`). Kept for history. |
+| `scripts/run_references.py` | Runs the official reference models on the validation or test split, with a cache. Used by v2 and v3. Run it with `PYTHONIOENCODING=utf-8` when its output goes to a file on Windows. |
 
 ## Prediction files and the official evaluator
 
