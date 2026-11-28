@@ -9,23 +9,34 @@ We recommend jobs to candidates (**c2j**) on the JTH dataset (Romero, Millet & B
 RecSys '26). The goal is to beat the paper's best c2j model, logistic regression, under the
 paper's own protocol, and to measure what each of our components adds:
 
-1. **Contextual filter on whether a job is still open.** v1 is a hard cutoff by recent
-   activity. v2 is a soft weight by an estimated probability that the job is still open.
-2. **Ensemble** of logistic regression and CF + recency. They are complementary: on warm
-   candidates CF + recency is slightly better (MRR 0.244 vs 0.237), on new candidates it
+1. **Filter on job activity**, as a stand-in for whether a job is still open (openness is
+   not observable in the data). A hard cutoff by recent activity, a fixed soft penalty that
+   decays with days of inactivity, and a learned soft weight by the estimated probability
+   that the job receives a new process.
+2. **Ensemble** of logistic regression and CF. They are complementary: on warm candidates the
+   official CF + recency is slightly better (MRR 0.244 vs 0.237), on new candidates it
    collapses (0.033 vs 0.317).
-3. **Stage 2, a job-centric temporal model.** Start with a dynamic job profile (the average
-   attributes of the job's recent candidates), then a sequential version. The best one joins
-   the ensemble.
+3. **Stage 2, a job-centric model.** A dynamic job profile built from the job's recent
+   candidates, then a sequential version (GRU4Rec-style). The best one joins the ensemble,
+   together with our TF-IDF content baseline. A boosting model over the same signals is a
+   stretch goal.
 
-Deliverables (Canvas, 20:00, −0.5 per late hour):
-- H2 Midterm: 2026-11-06, 3–4 pages.
-- H4 Poster: 2026-12-03, in person, attendance mandatory.
-- H3 Paper: 2026-12-08, ≤ 8 pages including references, ACM/ICML/NeurIPS format, with code
-  and README. Every result and figure must be backed by code here.
+**Status.** Stage 1 (filter + ensemble) is done and frozen: `results/v2_frozen.json`, test
+evaluated once in `results/v2_test.csv` (weighted blend + fixed soft filter: MRR 0.358 vs
+0.286 for LR). Stage 2 and the fixes asked for in the midterm feedback are pending. **The
+plan for the final deliverables is in [`docs/plan/general.md`](docs/plan/general.md)**, with
+one sub-plan per part. Read it before working, and keep it up to date when a decision
+changes.
 
-Teaching-team feedback on the proposal is in `docs/feedback_H1_propuesta.txt`. Read it
-before planning work. Every deliverable must include the link to this repo.
+Deliverables (Canvas, 20:00, −0.5 per late hour, grade 1.0 after 6 hours):
+- H1 Proposal and H2 Midterm: delivered. Teaching-team feedback in
+  `docs/feedback_H1_propuesta.txt` and `docs/feedback_H2_midterm.txt`. Read both before
+  planning work.
+- H4 Poster: 2026-12-03, printed, in person, attendance mandatory.
+- H3 Paper: 2026-12-08, ≤ 8 pages including references, ACM/ICML/NeurIPS format, in English,
+  with code and README. Every result and figure must be backed by code here.
+
+Every deliverable must include the link to this repo.
 
 ## Commands
 
@@ -58,8 +69,14 @@ These keep our numbers comparable with the paper. Do not break them without the 
   - Always split warm (the candidate was seen before) vs cold.
 - **No future information.** At day t a model may use only interactions before t and jobs
   created by t.
-- **Never tune on test.** This covers thresholds, ensemble weights and hyperparameters. How
-  the validation slice is built is still undecided, so ask.
+- **Never tune on test.** This covers thresholds, ensemble weights and hyperparameters.
+  Validation is the last 12.5 % of the official train (from 2023-07-21), split in time into
+  P1 (to 2023-12-13: choose parameters) and P2 (from 2023-12-14: compare systems). The
+  configuration is frozen in a file before test is run, and test is run once per freeze.
+  Stage 1 is frozen in `results/v2_frozen.json`. Notebook v3 gets its own freeze and a second
+  test run, which the paper must disclose as such.
+- **Comparisons change one thing at a time** against a shared control (same filter
+  parameters, same CF version, same selection rule). See `docs/plan/general.md`, section 4.
 - **Say whose number it is.** Paper-reported numbers are in `results/paper_reported.csv`.
   Our re-run of the official code is in `results/upstream/results.csv`. Example: logistic
   regression is 0.283 MRR in the paper and 0.286 in our re-run.
@@ -68,6 +85,22 @@ These keep our numbers comparable with the paper. Do not break them without the 
 - **Never commit** data, PDFs, prediction files, figures or generated `.tex` tables (see
   `.gitignore`).
 - **Use synthetic data** in tests and examples, never real rows.
+
+## Notebooks and file versions
+
+The notebook, with its mechanics in `src/jth/`, is the project: every reported result, table
+and figure must be produced inside it. Results that exist only as a CSV written by a side
+script are a gap to fix.
+
+| File | Status |
+|---|---|
+| `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete.** Superseded by v2, which reproduces its numbers. Kept for history. |
+| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | Frozen record of Stage 1 and of the midterm (335 configurations, P1/P2, single test run). Current reference until v3 exists. |
+| Notebook v3 | To build, in English. The whole project for the final deliverables. Plan: `docs/plan/resultados.md`. |
+| `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | **Obsolete.** They read notebook v1. Kept for history; don't use them. |
+| `scripts/check_v2_reproduces_v1.py` | Historical check that v2 reproduces v1. |
+| `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | TF-IDF field ablation, outside the notebook. Current until v3 absorbs it. |
+| `scripts/run_references.py` | Runs the official reference models on the validation or test split, with a cache. Used by v2. |
 
 ## Prediction files and the official evaluator
 
@@ -114,20 +147,24 @@ These keep our numbers comparable with the paper. Do not break them without the 
   | `results/tabla_baselines.tex` | `uv run python scripts/make_table.py` | `results/upstream/results.csv` (tracked) |
   | `results/tabla_datos.tex` | `uv run python scripts/estadisticas.py` | `data/raw/` + `data/upstream_split/` |
   | `figures/fig_*.png`, `results/tabla_cobertura.tex` | `uv run python scripts/figuras.py` | `data/raw/` + `data/upstream_split/` |
-  | `results/tabla_componentes.tex`, `results/tabla_aportes.tex`, `results/validacion_*.csv` | `uv run python scripts/resultados_validacion.py` | `scripts/01_datos_y_validacion.ipynb` (tracked) |
-  | `figures/fig_*.png`, `results/figuras_notebook.csv` | `uv run python scripts/figuras_notebook.py` | `scripts/01_datos_y_validacion.ipynb` (tracked) |
+  | *Obsolete:* `results/tabla_componentes.tex`, `results/tabla_aportes.tex`, `results/validacion_*.csv` | `uv run python scripts/resultados_validacion.py` | Notebook v1 (tracked) |
+  | *Obsolete:* `figures/fig_*.png`, `results/figuras_notebook.csv` | `uv run python scripts/figuras_notebook.py` | Notebook v1 (tracked) |
 
   `data/upstream_split/` is written by the first step of `run_upstream.sh`. To change an
-  output, edit its script and rerun it. The two notebook scripts read the outputs committed
-  in the notebook, so they need neither the data nor the submodule.
-- **Figures** are simple matplotlib with Spanish titles and axis labels. Thousands use a dot
-  and decimals use a comma.
+  output, edit its script and rerun it. The midterm's tables and figures came from notebook
+  v2 through a local script that was never committed. For the final deliverables, tables and
+  figures are exported by notebook v3.
+- **Figures** are simple matplotlib. Up to the midterm they used Spanish labels, a dot for
+  thousands and a comma for decimals. From notebook v3 on, figures and tables are in English
+  with a decimal point, to match the paper.
 - **Tables** use booktabs and float as `[htbp]`.
 - **References.** `references/recsys.bib` is what the report cites (unsrt, order of
   appearance). `references/candidatas.bib` holds verified references not cited yet. Check
   any new reference against Crossref or the publisher, and never invent bibliographic
   details.
-- **Report text.** If asked to draft or edit it, follow `docs/report_style.md`.
+- **Report text.** If asked to draft or edit it, follow `docs/report_style.md` for the
+  Spanish reports (proposal, midterm). The English paper's conventions are pending in
+  `docs/plan/paper.md`.
 
 ## How to work with this team
 

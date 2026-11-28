@@ -1,0 +1,22 @@
+Feedback H2 (Informe intermedio), Grupo 5. Entregado el 6 nov. 2026.
+
+=== Detalle de ítems ===
+Experimentación realizada y evaluación intermedia: 28 / 30
+Análisis preliminar de los resultados obtenidos: 14 / 15
+Problemas identificados durante el proceso: 10 / 10
+Revisión del plan propuesto en etapa anterior y justificación de ajustes: 14 / 15
+
+Puntaje total: 66 / 70
+
+=== Comentario general ===
+Muy buena entrega! El protocolo de evaluación es de lo más riguroso que se puede pedir en esta etapa: separan validación en un período para elegir parámetros (P1) y otro para comparar sistemas (P2), congelan los parámetros antes de tocar test, evalúan test una sola vez y reportan intervalos con bootstrap por bloques de siete días y diferencias pareadas. Además, atendieron casi todo lo de la corrección anterior: formularon la tarea con la Ecuación 1, respaldaron las cifras de la propuesta con la Tabla 3, agregaron un baseline propio y adjuntaron el link al repositorio.
+
+En la sección de experimentación, la Tabla 1 muestra bien el resultado principal, teniendo que la mezcla ponderada con filtro suave llega a un MRR de 0,358 frente a 0,286 de LR, con una diferencia de +0,072 [0,061; 0,084], y es muy bueno que se separe por candidatos con historial y nuevos. Les descuento dos puntos porque en la sección 2 dicen que el filtro se probó sobre cada modelo de referencia, que además era el compromiso de la propuesta, pero solo se reportan los resultados sobre LR y TF-IDF. Esto importa porque TF-IDF sube de 0,046 a 0,347 con el filtro, y sin un control que ordene solo por actividad (o Recencia con filtro) no se puede saber cuánto aporta el contenido y cuánto el filtro. También les recomiendo indicar en las Figuras 5 y 6 sobre qué período de validación se calculan y si la Figura 6 incluye el filtro, y explicar cómo tratan las consultas con más de una oferta relevante, ya que hay 8.458 procesos y 8.341 consultas.
+
+El análisis es cuidadoso, en que no declaran un ganador entre finalistas con intervalos solapados y reconocen cuándo un experimento no aísla una causa. Les descuento un punto porque el filtro aprendido sobre LR se compara contra LR sin filtro (+0,002, "no concluyente"), mientras que para TF-IDF se compara contra el filtro suave fijo. Con ese mismo control, la Tabla 6 muestra que LR+SA es peor que LR+SF por −0,040 [−0,050; −0,030], que es un resultado negativo claro y vale la pena decirlo así. Otro punto interesante para el paper final: como los candidatos nuevos reciben solo LR, la mezcla y LR+SF tienen el mismo 0,354 en nuevos, así que toda la ganancia del ensamble viene del 38 % de consultas con historial.
+
+Los problemas identificados son muy buenos, como que el catálogo del CF en el código oficial, los negativos de la LR tomados de todas las ofertas y el cambio de cobertura de job_category de 10,47 % a 98,38 %, que puede funcionar como señal de recencia. Para el paper final evalúen en test la variante de TF-IDF sin job_category ni expertise_area, porque en P2 baja de 0,455 a 0,383 y TF-IDF es justamente el sistema que más cae entre P2 y test. También aclaren la parte del CF limpio: si el catálogo oficial incluye ofertas futuras, no queda claro por qué limpiarlo sube el MRR de 0,114 a 0,119 ni cómo se relaciona con el 0,119 del paper.
+
+La revisión del plan está bien respaldada con la Tabla 8, y los ajustes tienen sentido: separar el filtro suave en fijo y aprendido, y dividir validación en dos períodos. Les descuento un punto porque dicen que las etapas se completaron más tarde de lo previsto sin explicar por qué, y para la Etapa 2 mantienen las mismas fechas pero suman tres pasos nuevos (TF-IDF en el ensamble, repetir sin job_category y boosting) sin discutir si alcanza el tiempo. También faltó justificar mejor el cambio de "probabilidad de seguir vigente" a "probabilidad de recibir un nuevo proceso". Finalmente, como sugerencia, sumen bibliografía reciente de recomendación de empleo y cold-start. Sigan así, buen trabajo :)
+
+Nota: 6.7

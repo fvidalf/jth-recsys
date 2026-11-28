@@ -3,6 +3,11 @@
 For anyone, person or agent, drafting or editing the report (Spanish, LaTeX). These are the
 conventions of the H1 proposal (91/100). The proposal's LaTeX lives outside this repo.
 
+**Scope.** This guide covers the Spanish reports (proposal and midterm). The final paper is
+written in English, and its conventions are still to be defined in
+[`plan/paper.md`](plan/paper.md). Spanish-specific rules here, such as the decimal comma, do
+not carry over to it.
+
 ## Voice
 
 - **Written prose, not notes or speech.** Use full sentences joined by connectors ("Por un
