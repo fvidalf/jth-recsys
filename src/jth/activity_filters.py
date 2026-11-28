@@ -25,7 +25,8 @@ ORDER = 1e3
 _V2_RATES = tuple(lam / tau for tau in (7, 30, 90) for lam in (0.25, 0.5, 1.0))
 # Half-decade steps from 1e-4 to 10 per day, the nine rates of the v2 grid, and both limits.
 RATES = tuple(sorted({0.0, *(float(x) for x in np.round(np.geomspace(1e-4, 10, 11), 12)), *_V2_RATES, np.inf}))
-LEARNED_LAMBDAS = (0.0, 1 / 16, 1 / 8, 1 / 4, 1 / 2, 1.0, 2.0, 4.0, 8.0, 16.0, np.inf)
+# Powers of two from 1/256 to 16 (the v2 grid was 0.25, 0.5 and 1), plus both limits.
+LEARNED_LAMBDAS = (0.0, *(2.0 ** k for k in range(-8, 5)), np.inf)
 HARD_WINDOWS = (7, 14, 30, 60, 90)
 GRACE_DAYS = (0, 7)
 

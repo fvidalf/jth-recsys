@@ -112,7 +112,10 @@ def to_booktabs(table: pd.DataFrame, caption: str, label: str, digits: int = 3) 
     def cell(x):
         if isinstance(x, (float, np.floating)):
             return "--" if not np.isfinite(x) else f"{x:.{digits}f}"
-        return str(x).replace("_", r"\_").replace("%", r"\%").replace("Δ", r"$\Delta$")
+        text = str(x)
+        for a, b in [("&", r"\&"), ("_", r"\_"), ("%", r"\%"), ("#", r"\#"), ("{", r"\{"), ("}", r"\}")]:
+            text = text.replace(a, b)
+        return text.replace("Δ", r"$\Delta$").replace("λ", r"$\lambda$").replace("α", r"$\alpha$")
     head = " & ".join(cell(c) for c in table.columns) + r" \\"
     body = "\n".join(" & ".join(cell(x) for x in row) + r" \\" for row in table.itertuples(index=False))
     return "\n".join([r"\begin{table}[htbp]", r"\centering", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
