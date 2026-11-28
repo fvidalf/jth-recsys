@@ -82,10 +82,11 @@ Estos principios se suman a las reglas de protocolo de [`../../AGENTS.md`](../..
 2. Póster, según [`poster.md`](poster.md), con los resultados del v3.
 3. Paper, según [`paper.md`](paper.md), incorporando los comentarios de la sesión de pósters.
 
-En paralelo corre una revisión bibliográfica descriptiva, que producirá
-`references/revision.bib` y `docs/revision_bibliografica.md`. Puede afectar la elección del
-modelo secuencial y los detalles del boosting, y es la base del estado del arte del paper. No
-bloquea el resto del trabajo.
+La revisión bibliográfica descriptiva está en `docs/revision_bibliografica.md`, con sus
+entradas verificadas en `references/revision.bib`. No contradice el diseño acordado. Precisó
+dos puntos que ya están incorporados en [`resultados.md`](resultados.md): la adaptación de
+GRU4Rec a candidatos nuevos (§5) y los detalles del boosting (§7). Es la base del estado del
+arte del paper.
 
 ## 6. Feedback del informe intermedio y dónde se resuelve
 
@@ -100,5 +101,5 @@ bloquea el resto del trabajo.
 | Indicar período y filtro de las Figuras 5 y 6 | Se rehacen como una figura de análisis de parámetros, con P1 y P2 | Resultados §9 |
 | Consultas con más de una oferta relevante | Se declaran con sus cifras | Resultados §1, paper |
 | Justificar el cambio de "vigente" a "recibir un proceso nuevo" | La vigencia no es observable y la actividad coincide con la tarea | Paper |
-| Bibliografía reciente de empleo y cold-start | Revisión bibliográfica en curso | Paper |
+| Bibliografía reciente de empleo y cold-start | Revisión bibliográfica hecha (`docs/revision_bibliografica.md`) | Paper |
 | Discutir si alcanza el tiempo para la Etapa 2 | No aplica a la entrega final | — |

@@ -55,12 +55,28 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
    proceso implica que la oferta estaba abierta, pero su ausencia no implica que cerró. Además
    coincide con la tarea, porque la oferta relevante es por definición una que recibe un
    proceso ese día.
-10. Estado del arte con la revisión bibliográfica en curso (`references/revision.bib`,
-    `docs/revision_bibliografica.md`). Se pidió en la propuesta y en el informe intermedio:
-    trabajos recientes de recomendación de empleo y cold-start, más trabajos con mecanismos
-    parecidos a los nuestros para justificarlos y métodos distintos para compararlos.
+10. Estado del arte con la revisión bibliográfica (`docs/revision_bibliografica.md`,
+    `references/revision.bib`). Se pidió en la propuesta y en el informe intermedio. Algunos
+    antecedentes directos de nuestros mecanismos:
+    - Perfil dinámico de la oferta: Yan et al. 2019 aprende la preferencia de una oferta a
+      partir de los candidatos entrevistados para ella. El grupo 4 de features de Volkovs et
+      al. 2017 es el espejo (el usuario descrito por sus ofertas anteriores), y Sarwar et al.
+      2001 describe cada ítem por sus usuarios.
+    - Mezcla de scores frente a RRF: Bruch et al. 2023.
+    - Popularidad calculada en el momento de la consulta: Ji et al. 2020.
+    - Modelos simples frente a GRU4Rec: Ludewig y Jannach 2018.
+    - Fugas en la evaluación offline (para el hallazgo del catálogo del CF): Ji et al. 2023,
+      Hidasi y Czapp 2023, Kaufman et al. 2012.
+    - Recomendación de empleo reciente y cold-start: secciones B1 y B2 de la revisión.
 11. Toda corrida nueva de test se declara como segunda corrida, separada de los resultados
     congelados de la Etapa 1.
+
+12. La versión secuencial adapta GRU4Rec, que usa ids de ítem, a candidatos mayormente nuevos:
+    entrada y salida por contenido, con la pérdida de ranking original. Se dice explícitamente.
+    p-RNN (Hidasi et al. 2016) usa contenido solo en la entrada; Recformer (Li et al. 2023) es
+    el antecedente de puntuar ítems nuevos por contenido. Los semantic IDs (TIGER, Rajput et
+    al. 2023) se mencionan como alternativa descartada o trabajo futuro. Ver
+    [`resultados.md`](resultados.md), §5.
 
 ## Por definir
 

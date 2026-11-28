@@ -1,0 +1,475 @@
+% Literature review (2026-11-28): 40 verified references, none of them already in
+% recsys.bib or candidatas.bib. Every entry was checked against Crossref (DOI), arXiv,
+% PMLR, CEUR-WS or NeurIPS proceedings in that session. DBLP refused automated access
+% and ACM DL returned 403, so they were not used. Topic of each entry and the reading
+% depth are in docs/revision_bibliografica.md.
+
+% ---- A1. Recency, freshness and time decay ---------------------------------
+
+% Crossref: online 2013-02-15, issue vol. 24 (2014).
+@article{campos_time-aware_2014,
+  title   = {Time-Aware Recommender Systems: A Comprehensive Survey and Analysis of Existing Evaluation Protocols},
+  author  = {Campos, Pedro G. and D{\'i}ez, Fernando and Cantador, Iv{\'a}n},
+  journal = {User Modeling and User-Adapted Interaction},
+  volume  = {24},
+  number  = {1--2},
+  pages   = {67--119},
+  year    = {2014},
+  doi     = {10.1007/s11257-012-9136-x}
+}
+
+@inproceedings{das_google_2007,
+  title     = {{Google} News Personalization: Scalable Online Collaborative Filtering},
+  author    = {Das, Abhinandan S. and Datar, Mayur and Garg, Ashutosh and Rajaram, Shyam},
+  booktitle = {Proceedings of the 16th International Conference on World Wide Web},
+  pages     = {271--280},
+  year      = {2007},
+  publisher = {ACM},
+  doi       = {10.1145/1242572.1242610}
+}
+
+@inproceedings{liu_personalized_2010,
+  title     = {Personalized News Recommendation Based on Click Behavior},
+  author    = {Liu, Jiahui and Dolan, Peter and Pedersen, Elin R{\o}nby},
+  booktitle = {Proceedings of the 15th International Conference on Intelligent User Interfaces},
+  pages     = {31--40},
+  year      = {2010},
+  publisher = {ACM},
+  doi       = {10.1145/1719970.1719976}
+}
+
+@inproceedings{chu_personalized_2009,
+  title     = {Personalized Recommendation on Dynamic Content Using Predictive Bilinear Models},
+  author    = {Chu, Wei and Park, Seung-Taek},
+  booktitle = {Proceedings of the 18th International Conference on World Wide Web},
+  pages     = {691--700},
+  year      = {2009},
+  publisher = {ACM},
+  doi       = {10.1145/1526709.1526802}
+}
+
+@inproceedings{ji_re-visit_2020,
+  title     = {A Re-visit of the Popularity Baseline in Recommender Systems},
+  author    = {Ji, Yitong and Sun, Aixin and Zhang, Jie and Li, Chenliang},
+  booktitle = {Proceedings of the 43rd International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages     = {1749--1752},
+  year      = {2020},
+  publisher = {ACM},
+  doi       = {10.1145/3397271.3401233}
+}
+
+% ---- A2. Hybrids, score blending, rank fusion, normalisation ---------------
+
+@inproceedings{lee_analyses_1997,
+  title     = {Analyses of Multiple Evidence Combination},
+  author    = {Lee, Joon Ho},
+  booktitle = {Proceedings of the 20th Annual International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages     = {267--276},
+  year      = {1997},
+  publisher = {ACM},
+  doi       = {10.1145/258525.258587}
+}
+
+@inproceedings{montague_relevance_2001,
+  title     = {Relevance Score Normalization for Metasearch},
+  author    = {Montague, Mark and Aslam, Javed A.},
+  booktitle = {Proceedings of the Tenth International Conference on Information and Knowledge Management},
+  pages     = {427--433},
+  year      = {2001},
+  publisher = {ACM},
+  doi       = {10.1145/502585.502657}
+}
+
+@inproceedings{rendle_factorization_2010,
+  title     = {Factorization Machines},
+  author    = {Rendle, Steffen},
+  booktitle = {2010 IEEE International Conference on Data Mining},
+  pages     = {995--1000},
+  year      = {2010},
+  publisher = {IEEE},
+  doi       = {10.1109/ICDM.2010.127}
+}
+
+@inproceedings{cheng_wide_2016,
+  title     = {Wide \& Deep Learning for Recommender Systems},
+  author    = {Cheng, Heng-Tze and Koc, Levent and Harmsen, Jeremiah and Shaked, Tal and Chandra, Tushar and Aradhye, Hrishi and Anderson, Glen and Corrado, Greg and Chai, Wei and Ispir, Mustafa and Anil, Rohan and Haque, Zakaria and Hong, Lichan and Jain, Vihan and Liu, Xiaobing and Shah, Hemal},
+  booktitle = {Proceedings of the 1st Workshop on Deep Learning for Recommender Systems},
+  pages     = {7--10},
+  year      = {2016},
+  publisher = {ACM},
+  doi       = {10.1145/2988450.2988454}
+}
+
+% ---- A3. Item representations built from the users who interacted with it --
+
+@inproceedings{sarwar_item-based_2001,
+  title     = {Item-Based Collaborative Filtering Recommendation Algorithms},
+  author    = {Sarwar, Badrul and Karypis, George and Konstan, Joseph and Riedl, John},
+  booktitle = {Proceedings of the 10th International Conference on World Wide Web},
+  pages     = {285--295},
+  year      = {2001},
+  publisher = {ACM},
+  doi       = {10.1145/371920.372071}
+}
+
+@inproceedings{pizzato_recon_2010,
+  title     = {{RECON}: A Reciprocal Recommender for Online Dating},
+  author    = {Pizzato, Luiz and Rej, Tomek and Chung, Thomas and Koprinska, Irena and Kay, Judy},
+  booktitle = {Proceedings of the Fourth ACM Conference on Recommender Systems},
+  pages     = {207--214},
+  year      = {2010},
+  publisher = {ACM},
+  doi       = {10.1145/1864708.1864747}
+}
+
+@inproceedings{yan_interview_2019,
+  title     = {Interview Choice Reveals Your Preference on the Market: To Improve Job-Resume Matching through Profiling Memories},
+  author    = {Yan, Rui and Le, Ran and Song, Yang and Zhang, Tao and Zhang, Xiangliang and Zhao, Dongyan},
+  booktitle = {Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
+  pages     = {914--922},
+  year      = {2019},
+  publisher = {ACM},
+  doi       = {10.1145/3292500.3330963}
+}
+
+@inproceedings{barkan_item2vec_2016,
+  title     = {{Item2Vec}: Neural Item Embedding for Collaborative Filtering},
+  author    = {Barkan, Oren and Koenigstein, Noam},
+  booktitle = {2016 IEEE 26th International Workshop on Machine Learning for Signal Processing (MLSP)},
+  pages     = {1--6},
+  year      = {2016},
+  publisher = {IEEE},
+  doi       = {10.1109/MLSP.2016.7738886}
+}
+
+% ---- A4. Sequential recommendation ------------------------------------------
+
+% arXiv:1511.06939 v4; the camera-ready states "Published as a conference paper at ICLR 2016".
+@inproceedings{hidasi_session-based_2016,
+  title     = {Session-Based Recommendations with Recurrent Neural Networks},
+  author    = {Hidasi, Bal{\'a}zs and Karatzoglou, Alexandros and Baltrunas, Linas and Tikk, Domonkos},
+  booktitle = {4th International Conference on Learning Representations (ICLR 2016)},
+  year      = {2016},
+  eprint    = {1511.06939},
+  archivePrefix = {arXiv},
+  url       = {https://arxiv.org/abs/1511.06939}
+}
+
+@inproceedings{hidasi_recurrent_2018,
+  title     = {Recurrent Neural Networks with Top-k Gains for Session-Based Recommendations},
+  author    = {Hidasi, Bal{\'a}zs and Karatzoglou, Alexandros},
+  booktitle = {Proceedings of the 27th ACM International Conference on Information and Knowledge Management},
+  pages     = {843--852},
+  year      = {2018},
+  publisher = {ACM},
+  doi       = {10.1145/3269206.3271761}
+}
+
+@inproceedings{kang_self-attentive_2018,
+  title     = {Self-Attentive Sequential Recommendation},
+  author    = {Kang, Wang-Cheng and McAuley, Julian},
+  booktitle = {2018 IEEE International Conference on Data Mining (ICDM)},
+  pages     = {197--206},
+  year      = {2018},
+  publisher = {IEEE},
+  doi       = {10.1109/ICDM.2018.00035}
+}
+
+@inproceedings{li_time_2020,
+  title     = {Time Interval Aware Self-Attention for Sequential Recommendation},
+  author    = {Li, Jiacheng and Wang, Yujie and McAuley, Julian},
+  booktitle = {Proceedings of the 13th International Conference on Web Search and Data Mining},
+  pages     = {322--330},
+  year      = {2020},
+  publisher = {ACM},
+  doi       = {10.1145/3336191.3371786}
+}
+
+% Added on a teammate session's request (p-RNN). Full text read from the first author's
+% copy: https://www.hidasi.eu/assets/pdf/p_rnn_recsys16.pdf
+@inproceedings{hidasi_parallel_2016,
+  title     = {Parallel Recurrent Neural Network Architectures for Feature-Rich Session-Based Recommendations},
+  author    = {Hidasi, Bal{\'a}zs and Quadrana, Massimo and Karatzoglou, Alexandros and Tikk, Domonkos},
+  booktitle = {Proceedings of the 10th ACM Conference on Recommender Systems},
+  pages     = {241--248},
+  year      = {2016},
+  publisher = {ACM},
+  doi       = {10.1145/2959100.2959167}
+}
+
+% Added on a teammate session's request (Recformer: content on the output side).
+@inproceedings{li_text_2023,
+  title     = {Text Is All You Need: Learning Language Representations for Sequential Recommendation},
+  author    = {Li, Jiacheng and Wang, Ming and Li, Jin and Fu, Jinmiao and Shen, Xin and Shang, Jingbo and McAuley, Julian},
+  booktitle = {Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining},
+  pages     = {1258--1267},
+  year      = {2023},
+  publisher = {ACM},
+  doi       = {10.1145/3580305.3599519}
+}
+
+% Added on a teammate session's request (TIGER, Semantic IDs). Crossref DOI from the
+% NeurIPS Foundation proceedings; text read from arXiv:2305.05065 v3.
+@inproceedings{rajput_recommender_2023,
+  title     = {Recommender Systems with Generative Retrieval},
+  author    = {Rajput, Shashank and Mehta, Nikhil and Singh, Anima and Keshavan, Raghunandan Hulikal and Vu, Trung and Heldt, Lukasz and Hong, Lichan and Tay, Yi and Tran, Vinh and Samost, Jonah and Kula, Maciej and Chi, Ed and Sathiamoorthy, Maheswaran},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {10299--10315},
+  year      = {2023},
+  doi       = {10.52202/075280-0452}
+}
+
+@article{ludewig_evaluation_2018,
+  title   = {Evaluation of Session-Based Recommendation Algorithms},
+  author  = {Ludewig, Malte and Jannach, Dietmar},
+  journal = {User Modeling and User-Adapted Interaction},
+  volume  = {28},
+  number  = {4--5},
+  pages   = {331--390},
+  year    = {2018},
+  doi     = {10.1007/s11257-018-9209-6}
+}
+
+% ---- A5. RecSys Challenge 2017 winner and related ---------------------------
+
+% Winner of both phases of the RecSys Challenge 2017 (XING). Full text read from the
+% first author's copy: https://www.cs.toronto.edu/~mvolkovs/recsys2017_challenge.pdf
+@inproceedings{volkovs_content-based_2017,
+  title     = {Content-Based Neighbor Models for Cold Start in Recommender Systems},
+  author    = {Volkovs, Maksims and Yu, Guang Wei and Poutanen, Tomi},
+  booktitle = {Proceedings of the Recommender Systems Challenge 2017},
+  pages     = {1--6},
+  year      = {2017},
+  publisher = {ACM},
+  doi       = {10.1145/3124791.3124792}
+}
+
+@inproceedings{pacuk_recsys_2016,
+  title     = {{RecSys} {Challenge} 2016: Job Recommendations Based on Preselection of Offers and Gradient Boosting},
+  author    = {Pacuk, Andrzej and Sankowski, Piotr and W{\k{e}}grzycki, Karol and Witkowski, Adam and Wygocki, Piotr},
+  booktitle = {Proceedings of the Recommender Systems Challenge 2016},
+  pages     = {1--4},
+  year      = {2016},
+  publisher = {ACM},
+  doi       = {10.1145/2987538.2987544}
+}
+
+@inproceedings{chen_xgboost_2016,
+  title     = {{XGBoost}: A Scalable Tree Boosting System},
+  author    = {Chen, Tianqi and Guestrin, Carlos},
+  booktitle = {Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  pages     = {785--794},
+  year      = {2016},
+  publisher = {ACM},
+  doi       = {10.1145/2939672.2939785}
+}
+
+% ---- B1. Job recommendation, 2023--2026 -------------------------------------
+
+@article{mashayekhi_challenge-based_2024,
+  title   = {A Challenge-Based Survey of E-Recruitment Recommendation Systems},
+  author  = {Mashayekhi, Yoosof and Li, Nan and Kang, Bo and Lijffijt, Jefrey and De Bie, Tijl},
+  journal = {ACM Computing Surveys},
+  volume  = {56},
+  number  = {10},
+  pages   = {1--33},
+  year    = {2024},
+  doi     = {10.1145/3659942}
+}
+
+@inproceedings{du_enhancing_2024,
+  title     = {Enhancing Job Recommendation through {LLM}-Based Generative Adversarial Networks},
+  author    = {Du, Yingpeng and Luo, Di and Yan, Rui and Wang, Xiaopei and Liu, Hongzhi and Zhu, Hengshu and Song, Yang and Zhang, Jie},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  volume    = {38},
+  number    = {8},
+  pages     = {8363--8371},
+  year      = {2024},
+  doi       = {10.1609/aaai.v38i8.28678}
+}
+
+% Crossref: online 2025, issue vol. 20 no. 1 (2026), article 2001303.
+% Journal version of arXiv:2307.02157 (GIRL).
+@article{zheng_exploiting_2026,
+  title   = {Exploiting Large Language Model with Reinforcement Learning for Generative Job Recommendations},
+  author  = {Zheng, Zhi and Qiu, Zhao-Peng and Zhu, Chen and Hu, Xiao and Wu, Li-Kang and Song, Yang and Zhu, Heng-Shu and Xiong, Hui},
+  journal = {Frontiers of Computer Science},
+  volume  = {20},
+  number  = {1},
+  pages   = {2001303},
+  year    = {2026},
+  doi     = {10.1007/s11704-025-40843-1}
+}
+
+@inproceedings{yu_confit_2024,
+  title     = {{ConFit}: Improving Resume-Job Matching Using Data Augmentation and Contrastive Learning},
+  author    = {Yu, Xiao and Zhang, Jinzhong and Yu, Zhou},
+  booktitle = {Proceedings of the 18th ACM Conference on Recommender Systems},
+  pages     = {601--611},
+  year      = {2024},
+  publisher = {ACM},
+  doi       = {10.1145/3640457.3688108}
+}
+
+% arXiv only; no peer-reviewed version found on Crossref.
+@misc{shen_learning_2024,
+  title         = {Learning to Retrieve for Job Matching},
+  author        = {Shen, Jianqiang and Juan, Yuchin and Zhang, Shaobo and Liu, Ping and Pu, Wen and Vasudevan, Sriram and Song, Qingquan and Borisyuk, Fedor and Shen, Kay Qianqi and Wei, Haichao and Ren, Yunxiang and Chiou, Yeou S. and Kuang, Sicong and Yin, Yuan and Zheng, Ben and Wu, Muchen and Gharghabi, Shaghayegh and Wang, Xiaoqing and Xue, Huichao and Guo, Qi and Hewlett, Daniel and Simon, Luke and Hong, Liangjie and Zhang, Wenjing},
+  year          = {2024},
+  eprint        = {2402.13435},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2402.13435}
+}
+
+% ---- B2. User and item cold start -------------------------------------------
+
+@inproceedings{volkovs_dropoutnet_2017,
+  title     = {{DropoutNet}: Addressing Cold Start in Recommender Systems},
+  author    = {Volkovs, Maksims and Yu, Guangwei and Poutanen, Tomi},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017},
+  url       = {https://proceedings.neurips.cc/paper/2017/hash/dbd22ba3bd0df8f385bdac3e9f8be207-Abstract.html}
+}
+
+% CEUR-WS Vol-1448 (CBRecSys 2015, co-located with RecSys 2015). No DOI.
+@inproceedings{kula_metadata_2015,
+  title     = {Metadata Embeddings for User and Item Cold-Start Recommendations},
+  author    = {Kula, Maciej},
+  booktitle = {Proceedings of the 2nd Workshop on New Trends on Content-Based Recommender Systems (CBRecSys 2015), co-located with the 9th ACM Conference on Recommender Systems},
+  series    = {CEUR Workshop Proceedings},
+  volume    = {1448},
+  address   = {Vienna, Austria},
+  year      = {2015},
+  url       = {https://ceur-ws.org/Vol-1448/paper4.pdf}
+}
+
+@inproceedings{lee_melu_2019,
+  title     = {{MeLU}: Meta-Learned User Preference Estimator for Cold-Start Recommendation},
+  author    = {Lee, Hoyeop and Im, Jinbae and Jang, Seongwon and Cho, Hyunsouk and Chung, Sehee},
+  booktitle = {Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining},
+  pages     = {1073--1082},
+  year      = {2019},
+  publisher = {ACM},
+  doi       = {10.1145/3292500.3330859}
+}
+
+@article{cai_user_2023,
+  title   = {User Cold-Start Recommendation via Inductive Heterogeneous Graph Neural Network},
+  author  = {Cai, Desheng and Qian, Shengsheng and Fang, Quan and Hu, Jun and Xu, Changsheng},
+  journal = {ACM Transactions on Information Systems},
+  volume  = {41},
+  number  = {3},
+  pages   = {1--27},
+  year    = {2023},
+  doi     = {10.1145/3560487}
+}
+
+% ---- B3. Information leakage in offline evaluation --------------------------
+
+@article{ji_critical_2023,
+  title   = {A Critical Study on Data Leakage in Recommender System Offline Evaluation},
+  author  = {Ji, Yitong and Sun, Aixin and Zhang, Jie and Li, Chenliang},
+  journal = {ACM Transactions on Information Systems},
+  volume  = {41},
+  number  = {3},
+  pages   = {1--27},
+  year    = {2023},
+  doi     = {10.1145/3569930}
+}
+
+@inproceedings{sun_take_2023,
+  title     = {Take a Fresh Look at Recommender Systems from an Evaluation Standpoint},
+  author    = {Sun, Aixin},
+  booktitle = {Proceedings of the 46th International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages     = {2629--2638},
+  year      = {2023},
+  publisher = {ACM},
+  doi       = {10.1145/3539618.3591931}
+}
+
+@inproceedings{meng_exploring_2020,
+  title     = {Exploring Data Splitting Strategies for the Evaluation of Recommendation Models},
+  author    = {Meng, Zaiqiao and McCreadie, Richard and Macdonald, Craig and Ounis, Iadh},
+  booktitle = {Proceedings of the 14th ACM Conference on Recommender Systems},
+  pages     = {681--686},
+  year      = {2020},
+  publisher = {ACM},
+  doi       = {10.1145/3383313.3418479}
+}
+
+@article{kaufman_leakage_2012,
+  title   = {Leakage in Data Mining: Formulation, Detection, and Avoidance},
+  author  = {Kaufman, Shachar and Rosset, Saharon and Perlich, Claudia and Stitelman, Ori},
+  journal = {ACM Transactions on Knowledge Discovery from Data},
+  volume  = {6},
+  number  = {4},
+  pages   = {1--21},
+  year    = {2012},
+  doi     = {10.1145/2382577.2382579}
+}
+
+@inproceedings{hidasi_widespread_2023,
+  title     = {Widespread Flaws in Offline Evaluation of Recommender Systems},
+  author    = {Hidasi, Bal{\'a}zs and Czapp, {\'A}d{\'a}m Tibor},
+  booktitle = {Proceedings of the 17th ACM Conference on Recommender Systems},
+  pages     = {848--855},
+  year      = {2023},
+  publisher = {ACM},
+  doi       = {10.1145/3604915.3608839}
+}
+
+% ---- C. Specific references requested ---------------------------------------
+
+@misc{sill_feature-weighted_2009,
+  title         = {Feature-Weighted Linear Stacking},
+  author        = {Sill, Joseph and Takacs, Gabor and Mackey, Lester and Lin, David},
+  year          = {2009},
+  eprint        = {0911.0460},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/0911.0460}
+}
+
+% UAI 2009. The PMLR reissue (vol. R7) lists pages 460--469; the original pagination
+% was not verified, so it is left out.
+@inproceedings{rendle_bpr_2009,
+  title     = {{BPR}: Bayesian Personalized Ranking from Implicit Feedback},
+  author    = {Rendle, Steffen and Freudenthaler, Christoph and Gantner, Zeno and Schmidt-Thieme, Lars},
+  booktitle = {Proceedings of the Twenty-Fifth Conference on Uncertainty in Artificial Intelligence (UAI 2009)},
+  year      = {2009},
+  url       = {https://proceedings.mlr.press/r7/rendle09a.html}
+}
+
+% Crossref: issued 2023 (online), issue vol. 42 no. 1 dated 2024.
+@article{bruch_analysis_2023,
+  title   = {An Analysis of Fusion Functions for Hybrid Retrieval},
+  author  = {Bruch, Sebastian and Gai, Siyu and Ingber, Amir},
+  journal = {ACM Transactions on Information Systems},
+  volume  = {42},
+  number  = {1},
+  pages   = {1--35},
+  year    = {2023},
+  doi     = {10.1145/3596512}
+}
+
+@article{kunsch_jackknife_1989,
+  title   = {The Jackknife and the Bootstrap for General Stationary Observations},
+  author  = {K{\"u}nsch, Hans R.},
+  journal = {The Annals of Statistics},
+  volume  = {17},
+  number  = {3},
+  pages   = {1217--1241},
+  year    = {1989},
+  doi     = {10.1214/aos/1176347265}
+}
+
+@inproceedings{smucker_comparison_2007,
+  title     = {A Comparison of Statistical Significance Tests for Information Retrieval Evaluation},
+  author    = {Smucker, Mark D. and Allan, James and Carterette, Ben},
+  booktitle = {Proceedings of the Sixteenth ACM Conference on Information and Knowledge Management},
+  pages     = {623--632},
+  year      = {2007},
+  publisher = {ACM},
+  doi       = {10.1145/1321440.1321528}
+}

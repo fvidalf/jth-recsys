@@ -159,7 +159,9 @@ script are a gap to fix.
   with a decimal point, to match the paper.
 - **Tables** use booktabs and float as `[htbp]`.
 - **References.** `references/recsys.bib` is what the report cites (unsrt, order of
-  appearance). `references/candidatas.bib` holds verified references not cited yet. Check
+  appearance). `references/candidatas.bib` and `references/revision.bib` (from the literature
+  review, described in `docs/revision_bibliografica.md`) hold verified references not cited
+  yet. Check
   any new reference against Crossref or the publisher, and never invent bibliographic
   details.
 - **Report text.** If asked to draft or edit it, follow `docs/report_style.md` for the

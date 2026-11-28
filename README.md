@@ -98,7 +98,7 @@ tests/                   metric formulas, no-leakage, catalog-filter and Stage 1
 external/JTH/            official code (submodule, pinned, untouched)
 results/                 result summaries (.csv/.md); .tex tables and prediction files are git-ignored
 figures/                 report figures (git-ignored, from scripts/figuras.py and figuras_notebook.py)
-references/              recsys.bib (cited in the report), candidatas.bib (verified, not yet cited)
+references/              recsys.bib (cited in the report); candidatas.bib and revision.bib (verified, not yet cited)
 docs/                    course feedback, plan, report style guide; local PDFs (git-ignored)
 ```
 

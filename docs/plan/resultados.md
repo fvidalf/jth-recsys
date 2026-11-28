@@ -17,7 +17,7 @@ decisión es una opción por defecto que todavía se puede ajustar, se indica.
 - Memoria disponible: el v2 evalúa por bloques porque había cerca de 3 GB libres. No se
   construyen matrices completas de consultas por ofertas sin necesidad.
 - Dependencias nuevas solo cuando se usan, con `uv add`: PyTorch para el modelo secuencial y,
-  si se llega al boosting, LightGBM o XGBoost.
+  si se llega al boosting, XGBoost.
 - Los resultados congelados de la Etapa 1 (`results/v2_frozen.json`, `results/v2_test.csv`)
   no se modifican. El v3 los muestra como registro y construye sus propios finalistas.
 
@@ -143,22 +143,59 @@ tiene historial.
 
 ## 5. Etapa 2: versión secuencial
 
-- Modelo estilo GRU4Rec aplicado desde el lado de la oferta. Recorre en orden cronológico los
-  candidatos de cada oferta y aprende a predecir al siguiente. Lo vimos en clases
-  (`clases/s10_c1_secu_deep_learning.pdf` del repositorio del curso) y las secuencias por
-  oferta son cortas (mediana de 5 candidatos), por lo que la atención de SASRec aportaría
-  poco. La revisión bibliográfica puede cambiar esta elección.
-- Entrada por defecto: los mismos vectores de tokens del perfil, reducidos a unas 64
-  dimensiones con una descomposición ajustada en entrenamiento.
-- La representación de la oferta en el día t usa solo sus candidatos anteriores a t. El score
-  es la similitud entre el candidato y la predicción del siguiente candidato.
+Modelo estilo GRU4Rec (`hidasi_session-based_2016`) aplicado desde el lado de la oferta:
+recorre en orden cronológico los candidatos de cada oferta y aprende a puntuar al siguiente.
+Lo vimos en clases (`clases/s10_c1_secu_deep_learning.pdf` del repositorio del curso), y las
+secuencias por oferta son cortas (mediana de 5 candidatos), así que la atención de SASRec
+(`kang_self-attentive_2018`) aportaría poco.
+
+### 5.1 Por qué hay que adaptarlo
+
+GRU4Rec, tal como se publicó, recibe ids de ítem en codificación 1-de-N y termina en una capa
+que da un score por id de un vocabulario fijo. Aquí los "ítems" de la secuencia son candidatos,
+y la mayoría son nuevos: el 80 % de los candidatos de test no aparece en entrenamiento, y los
+candidatos anteriores de una oferta también pueden haber llegado durante el período evaluado.
+Un id no sirve ni en la entrada ni en la salida. La adaptación con contenido es necesaria, y
+el plan y el paper lo dicen así.
+
+La variante de GRU4Rec con features (p-RNN, `hidasi_parallel_2016`) no basta: usa texto e
+imagen solo en la entrada, y su salida sigue siendo un score por id, así que no puntúa ítems
+que no estaban en entrenamiento. El antecedente de contenido también en la salida es Recformer
+(`li_text_2023`): representa cada ítem por el texto de sus atributos y puntúa con el coseno
+entre la secuencia y el ítem, lo que le permite puntuar ítems nuevos. Nuestra adaptación sigue
+esa idea con una GRU sobre vectores TF-IDF, en vez de un modelo de lenguaje.
+
+### 5.2 Diseño
+
+- Entrada: los vectores TF-IDF de los candidatos anteriores de la oferta (los mismos del
+  perfil), reducidos a unas 64 dimensiones con una descomposición ajustada en entrenamiento y
+  pasados por una proyección lineal aprendida.
+- Salida: el score es el producto punto entre el estado de la GRU y el vector del candidato
+  que se puntúa, proyectado con la misma proyección de la entrada (pesos compartidos). Así el
+  modelo puede puntuar candidatos que nunca vio.
+- Pérdida: la de ranking de GRU4Rec (BPR o TOP1, o sus versiones -max de
+  `hidasi_recurrent_2018`), con los demás candidatos del batch como negativos. No se usa
+  regresión sobre el vector del siguiente candidato: con error cuadrático lo óptimo es el
+  promedio condicional, y el modelo se reduciría a un perfil promedio ponderado.
+- La representación de la oferta en el día t usa solo sus candidatos anteriores a t.
 - Para P1 y P2 se entrena con el entrenamiento reducido. Para test se reentrena con el
-  entrenamiento oficial. Los hiperparámetros parten de los valores del paper de GRU4Rec y solo
-  se ajusta lo mínimo en P1.
-- Comparación directa contra el perfil con decaimiento, que ya pondera por orden pero sin
-  aprender nada. Responde si aprender el orden aporta por sobre el promedio ponderado. El
-  mejor de los dos modelos de la Etapa 2 entra al ensamble.
+  entrenamiento oficial. Los hiperparámetros parten de los del paper de GRU4Rec y solo se
+  ajusta lo mínimo en P1.
 - Ofertas sin historial y atributos sensibles: igual que en el perfil.
+
+### 5.3 Comparación
+
+Se compara directamente contra el perfil con decaimiento, que ya pondera por orden pero sin
+aprender nada, y contra el perfil por máximo. Responde si aprender el orden aporta por sobre
+una agregación simple. Con tan pocos datos es posible que no lo haga, y eso también es un
+resultado: Ludewig y Jannach (`ludewig_evaluation_2018`) reportan que métodos simples, como
+los vecinos cercanos, suelen igualar a GRU4Rec. El mejor modelo de la Etapa 2 entra al
+ensamble.
+
+Se descartan los semantic IDs (TIGER, `rajput_recommender_2023`). Resuelven el cold-start
+con códigos derivados del contenido, pero requieren un cuantizador y un modelo generativo, y
+puntuar cada par oferta-candidato decodificando es caro. Están pensados para catálogos mucho
+más grandes que este. Quedan como trabajo relacionado o futuro.
 
 ## 6. Ensambles
 
@@ -184,12 +221,34 @@ tiene historial.
 
 ## 7. Boosting (objetivo secundario)
 
-- Un solo modelo de boosting que aprende a combinar las mismas señales del ensamble, siguiendo
-  la solución ganadora del RecSys Challenge 2017 (Volkovs et al.). Los detalles de features,
-  generación de candidatos y entrenamiento salen de ese paper, una vez verificada la cita.
-- Protocolo: se entrena en P1, se evalúa en P2 y para test se reentrena con toda la
-  validación, como la mezcla aprendida del v2.
-- Se compara contra la escalera del ensamble.
+Sigue la solución ganadora del RecSys Challenge 2017 (`volkovs_content-based_2017`, leída en
+texto completo; resumen en `docs/revision_bibliografica.md`, A5). No es un modelo que combina
+los scores de nuestros componentes. Es un único gradient boosting (XGBoost, objetivo
+logístico) sobre features crudas en cinco grupos, adaptados a nuestra tarea:
+
+1. Contenido del candidato: sus atributos de perfil, con las categóricas en 1-de-n.
+2. Contenido de la oferta, de la misma forma.
+3. Coincidencias candidato-oferta: intersecciones de tokens y diferencias o igualdades de
+   atributos comparables.
+4. Interacción candidato-oferta: la similitud de contenido promedio entre la oferta y las
+   ofertas que el candidato tuvo antes. Es el grupo que más pesa en el paper.
+5. Temporal: el grupo 4, pero solo con la última oferta del candidato.
+
+Dos cambios respecto del paper, por nuestro protocolo:
+
+- Todas las features se calculan solo con datos anteriores a t. El paper calcula las de
+  interacción con todo el entrenamiento, incluyendo interacciones posteriores al par.
+- Se agrega la actividad de la oferta como sexto grupo (días sin actividad, popularidad
+  reciente), porque en JTH el tiempo domina la señal.
+
+Del paper se toman también el muestreo balanceado por oferta (hasta 40 positivos y 40
+negativos por oferta; aquí los negativos se toman al azar entre candidatos sin proceso con
+ella) y sus parámetros típicos como punto de partida (eta 0,1, max_depth 15, colsample 0,6,
+entre 500 y 1.000 árboles).
+
+Protocolo: se entrena en P1, se evalúa en P2 y para test se reentrena con toda la validación,
+como la mezcla aprendida del v2. Se compara contra la escalera del ensamble. Requiere
+XGBoost como dependencia.
 
 ## 8. Selección y congelamiento del v3
 
@@ -261,7 +320,7 @@ Todas se generan desde el notebook, en inglés.
 
 ## 13. Pendiente de definir
 
-- La revisión bibliográfica puede ajustar la elección del modelo secuencial y precisa los
-  detalles del boosting.
 - Los hiperparámetros concretos del modelo secuencial se fijan al implementarlo, partiendo de
   los valores del paper de GRU4Rec.
+- La lista exacta de atributos de cada grupo de features del boosting se fija al
+  implementarlo, porque el paper no la da completa.
