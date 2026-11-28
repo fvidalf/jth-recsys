@@ -10,6 +10,18 @@ Course: IIC3633 Sistemas Recomendadores, PUC Chile, 2026-2. Group 5.
 
 Working with a coding agent? Read [`AGENTS.md`](AGENTS.md) first.
 
+## Status
+
+- **Stage 1 is done and frozen** (midterm, 2026-11-06). An activity filter on jobs and an
+  ensemble of the paper's logistic regression (LR) with collaborative filtering (CF), chosen
+  on validation, frozen in `results/v2_frozen.json` and evaluated once on test
+  (`results/v2_test.csv`). Best: weighted blend + fixed soft filter, MRR 0.358 vs 0.286 for
+  LR (difference +0.072, 95 % CI [0.061, 0.084]). Source: notebook v2.
+- **In progress:** Stage 2 (job-centric model) and the fixes asked for in the midterm feedback,
+  in a new notebook v3, for the poster (2026-12-03) and the paper (2026-12-08).
+- **Plan:** [`docs/plan/general.md`](docs/plan/general.md), with sub-plans for results, poster
+  and paper.
+
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/) and git. Python 3.12 is pinned in `.python-version`
@@ -37,32 +49,33 @@ the figures and tables by the scripts in the table below.
 | Figures | `uv run python scripts/figuras.py` | `figures/fig_*.png`, `results/tabla_cobertura.tex` |
 | Our baselines on the official split | `uv run python scripts/run_baselines.py --split upstream` | `results/baselines_upstream.csv` |
 | Paper vs official re-run vs ours | `uv run python scripts/compare.py` | `results/comparison.md` |
-| Validation results (midterm notebook) | `uv run python scripts/resultados_validacion.py` | `results/validacion_*.csv`, `results/tabla_componentes.tex`, `results/tabla_aportes.tex` |
-| Validation figures (midterm notebook) | `uv run python scripts/figuras_notebook.py` | `figures/fig_*.png`, `results/figuras_notebook.csv` |
+| Reference models on validation (cache for notebook v2) | `uv run python scripts/run_references.py --split val` | `data/cache/references/` |
+| Reference models on test (needs `results/v2_frozen.json`) | `uv run python scripts/run_references.py --split test` | `data/cache/references/` |
+| Stage 1: validation, selection, freeze, test | run `scripts/01_datos_y_validacion_v2.ipynb` | `results/v2_*.csv`, `results/v2_frozen.json` |
+| TF-IDF field ablation on validation (to be absorbed by v3) | `uv run python scripts/tfidf_campos.py` | `results/v2_tfidf_campos.csv` |
+| *Obsolete (reads notebook v1):* validation results | `uv run python scripts/resultados_validacion.py` | `results/validacion_*.csv`, `results/tabla_componentes.tex`, `results/tabla_aportes.tex` |
+| *Obsolete (reads notebook v1):* validation figures | `uv run python scripts/figuras_notebook.py` | `figures/fig_*.png`, `results/figuras_notebook.csv` |
 | Tests | `uv run pytest` | |
 
 `run_baselines.py --split test|val` runs our own day-boundary split. Those runs are kept
 out of git because nothing we report uses them.
 
-## Validation notebook (midterm)
+## Notebooks
 
-`scripts/01_datos_y_validacion.ipynb` is where the midterm numbers come from. It reserves the
-last 12.51 % of the official training period as a pseudo-test (cut at 2023-07-21, so 29.599
-training processes, 4.231 validation processes and 4.208 queries), and on that slice it runs
-the official Recency, the official logistic regression, the official CF + recency, our
-TF-IDF content baseline, the hard and soft activity filters, and the rank fusion. Nothing in
-it touches test.
+| Notebook | Status |
+|---|---|
+| `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete**, superseded by v2. Kept for history. Its numbers (51 configurations, intervals on the same queries used to choose) are not the midterm's. |
+| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | **Midterm, frozen.** Source of every midterm number. Current reference until v3 exists. |
+| Notebook v3 | **In progress**, in English. Will hold every result, table and figure of the final deliverables. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
 
-Its **outputs are committed**, so the tables can be read without the data. The two scripts
-above copy those outputs into `results/` and `figures/`; they only need the notebook, not
-`data/` and not `external/JTH`. To re-run the notebook itself you need both, plus `uv sync`.
-
-Two caveats that the report must state. First, the winning configuration was chosen among 51
-configurations evaluated on the same validation queries where the confidence intervals are
-computed, so those intervals are optimistic and do not correct for the search. Second, the
-validation period sits next to the training period and is easier than test (logistic
-regression scores 0.316 MRR there against 0.286 on test), so the size of the gains will not
-transfer unchanged.
+Notebook v2 reserves the last 12.5 % of the official training period as validation (from
+2023-07-21: 29,599 training processes, 4,231 validation processes, 4,208 queries), split in
+time into P1 (to 2023-12-13) to choose parameters and P2 (from 2023-12-14) to compare
+systems. It tried 335 configurations, froze seven finalists in `results/v2_frozen.json`
+before touching test, refit on the official train and evaluated test once. Intervals come
+from a paired block bootstrap (7-day blocks, 2,000 resamples, seed 42). Its outputs are
+committed, so its tables can be read without the data. Re-running it needs `data/`,
+`external/JTH`, `uv sync` and the reference cache from `scripts/run_references.py`.
 
 ## Layout
 
@@ -70,15 +83,23 @@ transfer unchanged.
 src/jth/data.py          load raw CSVs, build interactions, temporal splits
 src/jth/evaluation.py    our streaming evaluator + metrics (cross-check of the official one)
 src/jth/features.py      skill / area / category tokens shared by both sides
-src/jth/models.py        Random, MostPop, Recency, PopRecency, ItemKNN, ContentTFIDF
-scripts/                 entry points (table above)
-scripts/01_datos_y_validacion.ipynb  validation notebook behind the midterm numbers
-tests/                   metric formulas, no-leakage and catalog-filter checks
+src/jth/models.py        Random, MostPop, Recency, PopRecency, ItemKNN, ContentTFIDF (proposal-era own pipeline)
+src/jth/context.py       queries, catalog and official evaluator shared by the notebook (v2)
+src/jth/activity.py      daily job activity state, hard and fixed soft filters
+src/jth/activity_model.py  learned P(new process within H days) for the learned soft filter
+src/jth/clean_cf.py      CF without the official catalog leak (summed similarities)
+src/jth/fusion.py        score blends, rank fusion, learned blend
+src/jth/ranking.py       ranking, tie-breaks, metrics on ranks
+src/jth/systems.py       systems as compositions of the pieces above
+src/jth/uncertainty.py   paired block bootstrap
+scripts/                 entry points (table above) and notebooks (see Notebooks)
+docs/plan/               plan for the final deliverables
+tests/                   metric formulas, no-leakage, catalog-filter and Stage 1 checks
 external/JTH/            official code (submodule, pinned, untouched)
 results/                 result summaries (.csv/.md); .tex tables and prediction files are git-ignored
 figures/                 report figures (git-ignored, from scripts/figuras.py and figuras_notebook.py)
-references/              recsys.bib (cited in the report), candidatas.bib (verified, not yet cited)
-docs/                    course feedback, report style guide; local PDFs (git-ignored)
+references/              recsys.bib (cited in the report); candidatas.bib and revision.bib (verified, not yet cited)
+docs/                    course feedback, plan, report style guide; local PDFs (git-ignored)
 ```
 
 ## Task and evaluation protocol
