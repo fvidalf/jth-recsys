@@ -1,7 +1,7 @@
 # Revisión bibliográfica: temas de método y de contexto
 
 Revisión descriptiva hecha el 2026-11-28. Las entradas están en `references/revision.bib`:
-43 referencias verificadas (40 iniciales y 3 agregadas después a pedido, en A4), ninguna repetida respecto de `references/recsys.bib` ni de
+35 referencias verificadas (se quitaron 8 tangenciales; ver el final), ninguna repetida respecto de `references/recsys.bib` ni de
 `references/candidatas.bib`. Cada trabajo se describe según lo que dice el propio trabajo, sin
 evaluarlo ni compararlo con el proyecto.
 
@@ -35,21 +35,6 @@ metodológico para describir esos protocolos (cómo se corta el tiempo, qué dat
 entrenar y para evaluar) con el fin de que las evaluaciones sean justas y reproducibles.
 *Lectura: solo metadatos (título y resumen automático de Semantic Scholar). El abstract está
 restringido por la editorial y no se encontró una copia abierta.*
-
-**`das_google_2007`**: Das, Datar, Garg y Rajaram (WWW 2007).
-Describe el sistema de filtrado colaborativo de Google News, un entorno con millones de usuarios
-y un catálogo de ítems que cambia continuamente. Combina tres métodos (clustering con MinHash,
-PLSI y conteos de co-visitación) mediante un modelo lineal, sin usar el contenido de las
-noticias, y reporta resultados en el tráfico real del sitio.
-*Lectura: solo abstract.*
-
-**`liu_personalized_2010`**: Liu, Dolan y Pedersen (IUI 2010).
-Analiza registros de clics de usuarios de Google News para estudiar cómo cambian sus intereses
-en el tiempo. A partir de eso propone un marco bayesiano que predice el interés actual de un
-usuario combinando su propia actividad con las tendencias de noticias de todos los usuarios.
-Ese recomendador de contenido se combina con el filtrado colaborativo existente, y el híbrido se
-evalúa en tráfico real.
-*Lectura: solo abstract.*
 
 **`chu_personalized_2009`**: Chu y Park (WWW 2009).
 Aborda la recomendación de contenido dinámico (noticias del módulo *Today* de la portada de
@@ -87,21 +72,6 @@ empíricamente que esa elección cambia de forma importante el rendimiento de al
 combinación conocidos.
 *Lectura: solo abstract.*
 
-**`rendle_factorization_2010`**: Rendle (ICDM 2010).
-Introduce las Factorization Machines, un predictor general sobre cualquier vector de features
-reales que modela las interacciones entre variables con parámetros factorizados. Así puede
-estimar interacciones en datos muy dispersos, que es el caso de los recomendadores. El modelo se
-evalúa en tiempo lineal, y el artículo muestra que puede imitar modelos de factorización
-específicos (MF, SVD++, PITF, FPMC) cambiando solo la codificación de las features.
-*Lectura: solo abstract.*
-
-**`cheng_wide_2016`**: Cheng et al. (DLRS 2016).
-Propone Wide & Deep, que entrena de forma conjunta un modelo lineal ancho sobre productos
-cruzados de features dispersas (memorización) y una red profunda con embeddings densos
-(generalización). Se evaluó en Google Play con experimentos online sobre adquisición de apps,
-frente a variantes solo-ancha y solo-profunda.
-*Lectura: solo abstract.*
-
 ### A3. Representaciones de un ítem a partir de los usuarios que interactuaron con él
 
 **`sarwar_item-based_2001`**: Sarwar, Karypis, Konstan y Riedl (WWW 2001).
@@ -125,13 +95,6 @@ recomendación (citas, mentorías, empleo). Presenta RECON, un recomendador rec�
 línea evaluado con datos de un sitio australiano. Tener en cuenta la reciprocidad sube la tasa de
 éxito del top-10 de 23% a 42%, y llega a 26% para usuarios nuevos. El abstract no detalla cómo se
 construye la representación de cada usuario, y ese punto no se verificó.
-*Lectura: solo abstract.*
-
-**`barkan_item2vec_2016`**: Barkan y Koenigstein (MLSP 2016).
-Formula el filtrado colaborativo basado en ítems como un problema de embeddings neuronales al
-estilo word2vec (skip-gram con negative sampling). Los conjuntos de ítems que aparecen juntos
-hacen el papel de contexto. El método, item2vec, aprende embeddings de ítems sin necesitar la
-identidad del usuario y se compara con SVD.
 *Lectura: solo abstract.*
 
 ### A4. Recomendación secuencial (GRU4Rec, SASRec)
@@ -172,13 +135,6 @@ Propone un modelo secuencial de autoatención para predecir el siguiente ítem d
   con modelos de cadenas de Markov, CNN y RNN (incluido GRU4Rec).
 
 *Lectura: texto completo, lectura selectiva (método y configuración experimental).*
-
-**`li_time_2020`**: Li, Wang y McAuley (WSDM 2020). *TiSASRec.*
-Extiende la autoatención secuencial para que modele, además de la posición de cada interacción,
-el intervalo de tiempo entre interacciones. La mayoría de los modelos secuenciales usan solo el
-orden. Estudia el efecto de distintas codificaciones de posición e intervalo, y compara con
-modelos secuenciales en datos dispersos y densos.
-*Lectura: solo abstract.*
 
 **`ludewig_evaluation_2018`**: Ludewig y Jannach (UMUAI, 2018).
 Compara a fondo algoritmos de recomendación por sesiones en varios conjuntos de datos y
@@ -477,14 +433,6 @@ CrossValidated (disperso), y compara con modelos colaborativos y de contenido en
 start y warm.
 *Lectura: texto completo, lectura selectiva (abstract, introducción y datos).*
 
-**`lee_melu_2019`**: Lee, Im, Jang, Cho y Chung (KDD 2019).
-Propone MeLU, un estimador de preferencias de usuario con meta-aprendizaje que se adapta a un
-usuario nuevo con pocos ítems consumidos. Además propone una estrategia para elegir qué ítems
-mostrar al inicio (*evidence candidates*) para identificar mejor las preferencias. Se valida en
-dos conjuntos de referencia con error absoluto medio, y con un estudio de usuarios para la
-selección de evidencia.
-*Lectura: solo abstract.*
-
 **`cai_user_2023`**: Cai, Qian, Fang, Hu y Xu (TOIS, 2023).
 Aborda el cold start de usuarios cuando sus atributos son dispersos. Convierte usuarios nuevos,
 ítems y su información multimodal en un grafo heterogéneo, y recolecta vecinos de los usuarios
@@ -511,13 +459,6 @@ particiones entrenamiento/prueba más comunes (aleatoria, *leave-one-out*), y po
 base de popularidad queda mal definida bajo ellas. Discute dos consecuencias de ignorar la línea
 de tiempo global: la fuga de datos y la simplificación excesiva del modelado de preferencias.
 Propone formas de evaluar más cercanas al uso real.
-*Lectura: solo abstract.*
-
-**`meng_exploring_2020`**: Meng, McCreadie, Macdonald y Ounis (RecSys 2020, short paper).
-Muestra que no hay una estrategia estándar de partición de datos en la evaluación de
-recomendadores. Compara tres estrategias comunes sobre siete modelos y dos conjuntos de datos, y
-encuentra que la partición elegida puede alterar el orden de los modelos, lo que hace que muchos
-resultados publicados no sean comparables entre sí.
 *Lectura: solo abstract.*
 
 **`kaufman_leakage_2012`**: Kaufman, Rosset, Perlich y Stitelman (TKDD, 2012).
@@ -633,3 +574,17 @@ después.
 - Sedhain et al. (WWW 2015 Companion), "AutoRec", DOI 10.1145/2740908.2742726.
 - Frej, Knezevic y Käser (2024), "Graph Reasoning for Explainable Cold Start Recommendation",
   arXiv:2406.07420. Lo cita el paper de JTH.
+
+### Quitadas por tangenciales (2026-11-28)
+
+Estaban verificadas, pero no se relacionan con ningún mecanismo del proyecto. Sus entradas
+se pueden recuperar del historial de git (`references/revision.bib`, commit a8a3fe2).
+
+- `das_google_2007`: Das, Datar, Garg y Rajaram (WWW 2007).
+- `liu_personalized_2010`: Liu, Dolan y Pedersen (IUI 2010).
+- `rendle_factorization_2010`: Rendle (ICDM 2010).
+- `cheng_wide_2016`: Cheng et al. (DLRS 2016).
+- `barkan_item2vec_2016`: Barkan y Koenigstein (MLSP 2016).
+- `li_time_2020`: Li, Wang y McAuley (WSDM 2020). *TiSASRec.*
+- `lee_melu_2019`: Lee, Im, Jang, Cho y Chung (KDD 2019).
+- `meng_exploring_2020`: Meng, McCreadie, Macdonald y Ounis (RecSys 2020, short paper).
