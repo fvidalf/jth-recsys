@@ -1,0 +1,143 @@
+Nombres: Rodrigo Rencoret, Andr\023es S\023anchez, Felipe Vidal \050Grupo 5\051
+Pontificia Universidad Cat
+\023
+olica de Chile
+Escuela de Ingenier
+\023
+\020a
+Departamento de Ciencia de la Computaci
+\023
+on
+IIC3633 | Sistemas Recomendadores | 2026-2
+Propuesta de Proyecto
+1 Descripci\023on del problema
+La recomendaci\023on de ofertas laborales enfrenta desaf\023\020os propios en comparaci\023on con otros dominios. Tanto
+ofertas como postulantes permanecen poco tiempo en el sistema, lo cual genera un cold-start inherente
+y una matriz de interacci\023on muy dispersa [1]. Estudiar este problema requiere datos que capturen esa
+din\023amica, pero los conjuntos p\023ublicos disponibles no lo permit\023\020an. Por un lado, los de prop\023osito general
+como MovieLens se componen de interacciones densas sobre entidades longevas [2], mientras que los propios
+del dominio laboral registran \023unicamente postulaciones, sin las etapas posteriores del proceso de selecci\023on [3].
+Para cerrar esta brecha, Romero et al. [1] publicaron JTH, un dataset con siete a~nos de procesos de
+selecci\023on curados por reclutadores en Francia, el cual contin\023ua trabajos previos del mismo grupo [4]. JTH
+describe tanto a candidatos como a ofertas y registra la fecha de cada etapa del proceso. Adem\023as, el paper
+propone un protocolo de evaluaci\023on cronol\023ogico que simula el cold-start continuo de un sistema real, junto
+con un conjunto de modelos de referencia.
+Sus resultados identi\014can tres desaf\023\020os fundamentales. En primer lugar, candidatos y ofertas tienen una
+vida corta, con una mediana de 10 y 25 d\023\020as de actividad respectivamente, y cada d\023\020a el 42% de los candidatos
+recomendados son nuevos. En segundo lugar, el tiempo domina la se~nal de relevancia, pues al quitar las
+variables temporales su mejor modelo, una regresi\023on log\023\020stica, cae de un MRR de 0,283 a 0,031. Por \023ultimo,
+ni las caracter\023\020sticas sem\023anticas ni el \014ltrado colaborativo son su\014cientes por s\023\020 mismos, y solo obtienen
+buenos resultados al combinarse con informaci\023on temporal. A partir de esto, los autores proponen como
+l\023\020neas abiertas modelar la vigencia de las ofertas y adaptar modelos secuenciales o de grafos a este escenario
+[1].
+2 Objetivos del proyecto
+Construyendo sobre el trabajo de Romero et al. [1], este proyecto propone un sistema recomendador de
+ofertas laborales para candidatos \050c2j\051 basado en contexto, que combine se~nales colaborativas, de contenido
+y temporales. El objetivo es superar al mejor modelo del paper bajo su mismo protocolo y, a la vez, cuan-
+ti\014car el aporte de cada componente.
+Dado el predominio de la se~nal temporal, se busca modelar la vigencia de cada oferta y utilizarla como
+\014ltro contextual [5], de modo que los modelos posteriores solo deban ordenar ofertas vigentes. Este enfoque
+tiene respaldo en los datos, ya que en el per\023\020odo de prueba el 92% de las ofertas correctas hab\023\020a recibido
+interacciones en los 30 d\023\020as previos, lo que corresponde a apenas \030110 de las \0305.800 ofertas publicadas.
+1
+Por otro lado, la regresi\023on log\023\020stica y CF + recencia obtienen buenos resultados por separado, con
+un MRR de 0,283 y 0,119 respectivamente, y nuestra replicaci\023on sugiere que adem\023as son complementarios
+\050Secci\023on 4\051. Por ello, y siguiendo la estrategia de blending del Net\015ix Prize [6], se propone combinarlos en un
+ensamble. Como segunda etapa, se incorporar\023a a este ensamble un modelo temporal centrado en las ofertas.
+Dado que el 95% de las ofertas correctas ya ten\023\020a interacciones previas al momento de la recomendaci\023on,
+frente a solo el 39% de los candidatos, cada oferta se representar\023a mediante sus candidatos preseleccionados
+recientemente, lo que permitir\023a comparar con ellas incluso a candidatos nuevos.
+3 An\023alisis de los datos
+El dataset JTH se compone de tres tablas. candidates.csv contiene 37.554 candidatos descritos por 54
+columnas: identi\014cador, fecha de creaci\023on, 9 atributos ingresados por reclutadores y 43 atributos inferidos
+por un LLM a partir del CV. jobs.csv contiene 6.011 ofertas con la misma estructura \0509 atributos de
+reclutador y 23 inferidos\051. Por \023ultimo, history.csv registra 42.288 procesos de selecci\023on, uno por par
+candidato-oferta, con la fecha de cada una de sus 11 etapas y la etapa m\023axima alcanzada. En este contexto,
+una interacci\023on corresponde a un proceso, fechado seg\023un su primera etapa registrada.
+Estad\023\020stica Total Entrenamiento Prueba
+N\023umero de interacciones 42.288 33.830 8.458
+N\023umero de candidatos 26.101 20.951 6.398
+N\023umero de ofertas 4.116 3.697 551
+Interacciones por candidato \050prom.\051 1,62 1,61 1,32
+Interacciones por candidato \050m\023\020n/med/m\023ax\051 1/1/40 1/1/19 1/1/40
+Interacciones por oferta \050prom.\051 10,27 9,15 15,35
+Interacciones por oferta \050m\023\020n/med/m\023ax\051 1/5/213 1/4/212 1/9/114
+Densidad \050matriz cand. X oferta\051 0,039% 0,044% 0,240%
+Candidatos nuevos \050ausentes en entrenamiento\051 80,5%
+Ofertas nuevas \050ausentes en entrenamiento\051 76,0%
+Tabla 1: Estad\023\020sticas de las interacciones en los conjuntos de entrenamiento y prueba.
+La Tabla 1 resume las interacciones en la partici\023on cronol\023ogica del paper. Solo 26.101 candidatos y
+4.116 ofertas tienen alguna interacci\023on. La matriz es muy dispersa \050densidad de 0,039%\051 y asim\023etrica: un
+candidato participa en una mediana de un solo proceso, mientras una oferta recibe una mediana de cinco.
+La Figura 1 muestra la distribuci\023on de interacciones por entidad. Ambas presentan una cola larga, donde
+la de candidatos es m\023as notoria debido a la menor escala \050la gran mayor\023\020a de ellos solo tiene una interacci\023on\051
+mientras que las ofertas se reparten con m\023as suavidad.
+4 Modelos de referencia
+Como modelos de referencia se utilizan los evaluados por Romero et al. [1]. La divisi\023on propuesta de los
+datos respeta un orden cronol\023ogico: el 80% m\023as antiguo de las interacciones \050hasta marzo de 2024\051 se usa
+para entrenamiento y el resto para prueba, que se recorre d\023\020a a d\023\020a, de modo que cada modelo solo conoce
+interacciones anteriores al momento de recomendar. Adem\023as de Random y Most Popular, se consideran tres
+modelos temporales:
+\210 Recencia, que simplemente ordena las ofertas de la m\023as reciente a la m\023as antigua.
+\210 CF + recencia, un \014ltrado colaborativo restringido a ofertas m\023as recientes que 90 d\023\020as.
+\210 Regresi\023on log\023\020stica sobre atributos de candidatos y ofertas junto a variables temporales.
+2
+Figura 1: Distribuci\023on del n\023umero de interacciones por candidato \050izquierda\051 y por oferta \050derecha\051.
+Modelo MRR NDCG@10 MRR con historial MRR nuevos
+Random 0,001 0,001 0,002 0,001
+Most Popular 0,004 0,001 0,003 0,004
+Recencia 0,057 0,052 0,052 0,060
+CF + recencia 0,114 0,113 0,244 0,033
+Regresi\023on log\023\020stica 0,286 0,327 0,237 0,317
+Tabla 2: Modelos de referencia en la recomendaci\023on de ofertas a candidatos.
+Estos modelos fueron re-ejecutados utilizando la implementaci\023on o\014cial del paper disponible en GitHub
+[7]. Adem\023as del replicado de los resultados, el MRR fue separado en dos m\023etricas auxiliares, dependiendo
+de si el candidato ten\023\020a interacciones previas con ofertas laborales al momento de la recomendaci\023on \050con
+historial, 38% de las consultas\051 o aparece por primera vez \050nuevos\051. Los resultados \050Tabla 2\051 muestran
+que Most Popular apenas supera a Random, lo cual puede apuntar a que las ofertas populares r\023apidamente
+dejan de estar disponibles, mientras que la sola recencia logra incrementar el MRR de forma considerable.
+La regresi\023on log\023\020stica es el mejor modelo, pero CF + recencia la iguala en candidatos con historial y cae a
+0,033 en candidatos nuevos, lo que motiva combinarlos como se indic\023o en la Secci\023on 2.
+5 Plani\014caci\023on del proyecto
+Los experimentos seguir\023an el protocolo y las m\023etricas de la Secci\023on 4, con el MRR como m\023etrica principal.
+El criterio de \023exito es superar a la regresi\023on log\023\020stica y cuanti\014car el aporte de cada componente.
+\210 9 oct. Entrega de la propuesta.
+{ 12{18 oct. Filtro contextual v1 \050corte duro\051: restringir el ranking a ofertas vigentes seg\023un un
+umbral de actividad reciente, y medir su efecto sobre cada modelo de referencia.
+{ 19{25 oct. Filtro contextual v2 \050suave\051: ponderar cada oferta seg\023un su probabilidad estimada
+de seguir vigente, en lugar de excluirla, y compararlo con v1.
+{ 26 oct{1 nov. Ensamble de regresi\023on log\023\020stica y CF + recencia, con y sin \014ltro contextual.
+{ 2{5 nov. An\023alisis del aporte de cada componente por separado y en conjunto, para candidatos
+con historial y nuevos.
+3
+\210 6 nov. Entrega del informe Midterm.
+{ 9{13 nov. Etapa 2, per\014l din\023amico de ofertas: representar cada oferta con los atributos de sus
+candidatos preseleccionados recientemente, y evaluarlo por s\023\020 solo.
+{ 16{20 nov. Etapa 2, versi\023on secuencial: aprender la representaci\023on de cada oferta a partir de la
+secuencia ordenada de sus candidatos, y compararla con el per\014l din\023amico.
+{ 23{25 nov. Incorporaci\023on del mejor modelo de la Etapa 2 al ensamble y evaluaci\023on \014nal.
+{ 26 nov{2 dic. Preparaci\023on del p\023oster.
+\210 3 dic. Sesi\023on de p\023osters.
+{ 4{7 dic. Cierre del paper, redactado en paralelo durante el proyecto, incorporando los comen-
+tarios de la sesi\023on de p\023osters.
+\210 8 dic. Entrega del paper \014nal.
+6 Bibliograf\023\020a
+[1] Julien Romero, Yann Millet, and Eric Behar. JTH: A Dataset for Evaluating Cold-Start and Temporal
+Dynamics in Job Recommendation. In Proceedings of the 20th ACM Conference on Recommender Sys-
+tems, RecSys '26, pages 910{914, Minneapolis, MN, USA, 2026. Association for Computing Machinery.
+[2] F. Maxwell Harper and Joseph A. Konstan. The MovieLens Datasets: History and Context. ACM
+Transactions on Interactive Intelligent Systems, 5\0504\051:1{19, 2015.
+[3] CareerBuilder. CareerBuilder's Job Recommendation Challenge. Competencia en Kaggle,
+https://www.kaggle.com/competitions/job-recommendation, 2012.
+[4] Eric Behar, Julien Romero, Amel Bouzeghoub, and Katarzyna Wegrzyn-Wolska. TIMBRE: E\016cient Job
+Recommendation on Heterogeneous Graphs for Professional Recruiters. In 2024 IEEE/WIC International
+Conference on Web Intelligence and Intelligent Agent Technology \050WI-IAT\051, pages 8{15, 2024.
+[5] Gediminas Adomavicius and Alexander Tuzhilin. Context-Aware Recommender Systems. In Francesco
+Ricci, Lior Rokach, and Bracha Shapira, editors, Recommender Systems Handbook, pages 191{226.
+Springer, 2 edition, 2015.
+[6] Michael Jahrer, Andreas Toscher, and Robert Legenstein. Combining Predictions for Accurate Rec-
+ommender Systems. In Proceedings of the 16th ACM SIGKDD International Conference on Knowledge
+Discovery and Data Mining, pages 693{702, 2010.
+[7] Julien Romero, Yann Millet, and Eric Behar. JTH: Job Tracking History. Repositorio GitHub,
+https://github.com/Aunsiels/JTH, 2026. Accedido el 9 de octubre de 2026.
+4
