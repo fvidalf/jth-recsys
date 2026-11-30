@@ -1,0 +1,13 @@
+# LaTeX build outputs and renders (the PDF is ignored repo-wide by *.pdf)
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.vrb
+*.png
+build/

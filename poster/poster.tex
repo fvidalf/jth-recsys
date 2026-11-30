@@ -1,0 +1,199 @@
+% G5 poster, IIC3633 Recommender Systems 2026-2 (PUC Chile).
+% Plan: docs/plan/poster.md. Build: lualatex poster.tex (run from poster/).
+% Theme adapted from Gemini (github.com/anishathalye/gemini, MIT).
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[size=custom,width=118.9,height=84.1,scale=1.0]{beamerposter}
+\usetheme{g5}
+\usecolortheme{g5}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{qrcode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\usepackage{lipsum}   % placeholder text, template only
+
+\showguidesfalse       % true outlines each block's area while laying out
+
+% ====================
+% Column widths and block heights (plan section 4)
+% ====================
+
+\newlength{\leftcolwidth}   \setlength{\leftcolwidth}{0.30\usablewidth}
+\newlength{\centercolwidth} \setlength{\centercolwidth}{0.40\usablewidth}
+\newlength{\rightcolwidth}  \setlength{\rightcolwidth}{0.30\usablewidth}
+
+\newlength{\twoblockspace}   \setlength{\twoblockspace}{\usableheight-\blockgap}
+\newlength{\threeblockspace} \setlength{\threeblockspace}{\usableheight-2\blockgap}
+
+\newlength{\hcontext}     \setlength{\hcontext}{0.45\twoblockspace}
+\newlength{\hdata}        \setlength{\hdata}{0.55\twoblockspace}
+\newlength{\hmethod}      \setlength{\hmethod}{0.60\twoblockspace}
+\newlength{\hresults}     \setlength{\hresults}{0.40\twoblockspace}
+\newlength{\hanalysis}    \setlength{\hanalysis}{0.55\threeblockspace}
+\newlength{\hconclusions} \setlength{\hconclusions}{0.30\threeblockspace}
+\newlength{\hreferences}  \setlength{\hreferences}{0.15\threeblockspace}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+\newcommand{\margincolumn}{\begin{column}{\postermargin}\end{column}}
+
+% ====================
+% Header and footer
+% ====================
+
+\title{Title placeholder set in Raleway at one hundred points,\\ long enough to need a second line}
+\author{Rodrigo Rencoret, Andrés Sánchez, Felipe Vidal}
+\institute{PUC Chile \quad·\quad IIC3633 Recommender Systems 2026-2}
+
+% UC logo pending: placeholder box keeps its space.
+\logoleft{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{2pt}%
+  \fcolorbox{white}{g5navy}{\parbox[c][7cm][c]{7cm}{\centering\large UC logo}}}}
+
+\setfooter
+  {$\vcenter{\hbox{\qrcode[height=2.2cm]{https://github.com/fvidalf/jth-recsys}}}$\hspace{1cm}%
+   $\vcenter{\hbox{\href{https://github.com/fvidalf/jth-recsys}{github.com/fvidalf/jth-recsys}}}$}
+  {IIC3633 Recommender Systems 2026-2}
+  {Group 5}
+
+% ====================
+% Body
+% ====================
+
+\begin{document}
+\begin{frame}[t]
+\posterbodystart
+\begin{columns}[t]
+\margincolumn
+
+% -------- Left column --------
+\begin{column}{\leftcolwidth}
+  % Sources: Romero et al. [1] for the first paragraph, notebook v3 (main,
+  % scripts/02_resultados_finales_v3.ipynb) Sec. 1.3 for coverage and history, Sec. 2.2 for LR vs CF.
+  \begin{posterblock}{\hcontext}{Motivation}
+    We \textbf{recommend jobs to candidates} on JTH [1], seven years of hiring processes curated by
+    recruiters in France. Jobs and candidates stay active for a few weeks, so most candidates
+    arrive with no history. Time also dominates relevance: without temporal features, the
+    paper's best model, logistic regression (LR), falls from 0.283 to 0.031 MRR [1].
+
+    Our goal is to \textbf{beat LR under the paper's own protocol}, and to measure what each part of our
+    system adds. Three patterns in our validation data define those parts and our questions.
+
+    \observation{\stat{87\,\%} of relevant jobs had a process in the previous 30 days, a window
+      that holds 2\,\% of the catalog.}
+      {Q1}{Does filtering jobs by recent activity help every model?}
+    \observation{Collaborative filtering scores \stat{0.037} MRR on new candidates, against 0.350
+      for LR, but wins on candidates seen before.}
+      {Q2}{Does blending the two add to the filter?}
+    \observation{\stat{90\,\%} of relevant jobs already have history, against 34\,\% of
+      candidates.}
+      {Q3}{Does a model built from each job's recent candidates add to the blend?}
+  \end{posterblock}
+  \vspace{\blockgap}
+  % Sources: notebook v3 Sec. 1.1 (counts, periods, P1/P2 queries), Sec. 8 (38.3 % warm in test).
+  \begin{posterblock}{\hdata}{Data and protocol}
+    JTH logs 42,288 processes between 37,554 candidates and 6,011 jobs. We keep the official
+    split in time and take validation from the end of training. For test, models are refit on
+    all of training.
+
+    \vspace{0.3em}
+    \begin{center}
+    \setlength{\tabcolsep}{0.45em}%
+    \begin{tabular}{@{}l r@{\;--\;}l r l@{}}
+      \toprule
+      Block & \multicolumn{2}{l}{Period} & Queries & Use \\
+      \midrule
+      Train         & Mar 2018 & Jul 2023 & 29,396 & fit models \\
+      Validation P1 & Jul 2023 & Dec 2023 &  2,098 & choose parameters \\
+      Validation P2 & Dec 2023 & Mar 2024 &  2,110 & compare systems \\
+      Test          & Mar 2024 & Apr 2025 &  8,341 & report once \\
+      \bottomrule
+    \end{tabular}
+    \end{center}
+    \vspace{0.3em}
+
+    A \textbf{query} is a pair $q=(c,t)$ of a candidate $c$ and a day $t$ on which $c$ starts a
+    process. The job of that process is the relevant item $j^{*}_{q}$. For each query, a model
+    ranks the jobs created by then, $J_t=\{\,j : \mathrm{created}(j)\le t\,\}$, using only
+    interactions before $t$, and keeps its top 1,000. If $r_q$ is the rank of $j^{*}_{q}$ in
+    that list, the two metrics are
+    \[
+      \mathrm{MRR}=\frac{1}{|Q|}\sum_{q\in Q}\frac{1}{r_q},
+      \qquad
+      \mathrm{nDCG@10}=\frac{1}{|Q|}\sum_{q\,:\,r_q\le 10}\frac{1}{\log_2(1+r_q)}.
+    \]
+    We compute them for every system and compare each system with LR, separately for \textbf{warm}
+    candidates, who had a process before $t$, and \textbf{new} ones, who make up 62\,\% of test
+    queries.
+
+    Each 95\,\% interval compares two systems on the same queries. It resamples whole weeks
+    instead of single queries, because queries close in time are not independent.
+  \end{posterblock}
+\end{column}
+
+\separatorcolumn
+
+% -------- Center column --------
+\begin{column}{\centercolwidth}
+  % Sources: notebook v3 final Sec. 3 (filters), Sec. 4 (profile, GRU),
+  % Sec. 5 (blend families), results/v3_frozen.json (final system).
+  \begin{posterblock}{\hmethod}{Method}
+    The figure shows each stage of our pipeline and the alternatives we compared in it. Stars
+    mark the final system, chosen on validation.
+
+    \input{fig_method}
+
+    Besides the paper's logistic regression (LR), we score jobs with collaborative filtering
+    (CF), TF-IDF, and two models of each job's recent candidates: the dynamic job profile, which
+    averages them, and a sequential GRU.
+
+    The weighted blend adds the normalized scores $\tilde s_m$ with weights searched on
+    validation. The blend by history bin searches one set of weights per amount of candidate
+    history, and the learned blend fits them by stacking.
+
+    The activity filter penalizes each job by the days since its last process, $\Delta(j,t)$, so
+    the final system scores job $j$ as
+    \[
+      \mathrm{score}(c,j,t)=
+      \underbrace{\log\Big(\sum_{m} w_m\,\underbrace{\tilde s_m(c,j,t)}_{\textcolor{g5blue}{\text{model}}}\Big)}_{\textcolor{g5teal}{\text{blend}}}
+      \;-\;\underbrace{r\,\Delta(j,t)}_{\textcolor{g5purple}{\text{filter}}}.
+    \]
+  \end{posterblock}
+  \vspace{\blockgap}
+  \begin{posterblock}{\hresults}{Results}
+    \lipsum[6][1-6]
+  \end{posterblock}
+\end{column}
+
+\separatorcolumn
+
+% -------- Right column --------
+\begin{column}{\rightcolwidth}
+  \begin{posterblock}{\hanalysis}{Analysis}
+    \lipsum[8][1-6]
+
+    {\usebeamerfont{caption}Caption placeholder at 24 points. \lipsum[9][1-2]\par}
+  \end{posterblock}
+  \vspace{\blockgap}
+  \begin{posterblock}{\hconclusions}{Conclusions and future work}
+    \lipsum[10][1-5]
+  \end{posterblock}
+  \vspace{\blockgap}
+  \begin{posterblock}{\hreferences}{References}
+    {\scriptsize\raggedright\setlength{\parskip}{0.3em}
+    [1] J. Romero, Y. Millet, E. Behar. JTH: A Dataset for Evaluating Cold-Start and Temporal
+    Dynamics in Job Recommendation. RecSys '26, 910--914, 2026.\par
+    [2] Author C. Another placeholder reference title. Venue, 2010.\par
+    [3] Author D, Author E. A third placeholder reference. Journal, 2005.\par
+    [4] Author F et al. A fourth placeholder reference. Venue, 2016.\par}
+  \end{posterblock}
+\end{column}
+
+\margincolumn
+\end{columns}
+\end{frame}
+\end{document}

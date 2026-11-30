@@ -1,0 +1,62 @@
+% Method diagram: one band per stage, top to bottom. Every box is an alternative we compared;
+% stars mark the final system (results/v3_frozen.json).
+\tikzset{
+  sbox/.style={rounded corners=5pt, align=center, minimum height=1.7cm, inner sep=0.25cm,
+               line width=2.4pt, font=\small\bfseries},
+  model/.style={sbox, draw=g5blue, fill=g5blue!16, minimum width=6.2cm, minimum height=2.3cm},
+  blend/.style={sbox, draw=g5teal, fill=g5teal!16, minimum width=10.5cm},
+  filt/.style={sbox, draw=g5purple, fill=g5purple!16, minimum width=10.5cm},
+  io/.style={sbox, draw=g5navy, fill=white, minimum width=10cm, font=\small},
+  stage/.style={anchor=west, align=left, font=\Raleway\small\bfseries},
+  flow/.style={-{Stealth[length=0.6cm,width=0.5cm]}, line width=2.6pt, draw=g5text!60},
+  qtag/.style={circle, fill=g5navy, text=white, font=\footnotesize\bfseries, inner sep=0pt,
+               minimum size=1.35cm},
+  bstar/.style={star, star points=5, star point ratio=2.25, fill=g5orange, draw=white,
+                line width=1pt, minimum size=1.3cm, inner sep=0pt},
+}
+\newcommand{\finalstar}[1]{\node[bstar] at (#1.north east) {};}
+
+{\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  % stage bands
+  \fill[g5blue!8]    (0,-2.4) rectangle (43.5,-5.6);
+  \fill[g5teal!9]    (0,-6.4) rectangle (43.5,-9.0);
+  \fill[g5purple!8]  (0,-9.8) rectangle (43.5,-12.4);
+
+  \node[stage, text=g5blue]   at (0.5,-4.0)  {Scoring\\models};
+  \node[stage, text=g5teal]   at (0.5,-7.7)  {Blend};
+  \node[stage, text=g5purple] at (0.5,-11.1) {Activity\\filter};
+  \node[qtag] at (4.6,-7.7)  {Q2};
+  \node[qtag] at (6.4,-11.1) {Q1};
+
+  \node[io] (q)   at (26.25,-0.85)  {query $q=(c,t)$, jobs in $J_t$};
+  \node[io] (out) at (26.25,-13.95) {ranked top 1,000};
+
+  % scoring models
+  \node[model] (lr)  at (12.25,-4.0) {Logistic\\regression};
+  \node[model] (cf)  at (19.25,-4.0) {Collaborative\\filtering};
+  \node[model] (tf)  at (26.25,-4.0) {TF-IDF};
+  \node[model] (pr)  at (33.25,-4.0) {Dynamic job\\profile};
+  \node[model] (gru) at (40.25,-4.0) {Sequential\\GRU};
+  \foreach \m in {lr,cf,tf,pr} {\finalstar{\m}}
+  \node[qtag] at (36.75,-5.6) {Q3};
+
+  % blend families
+  \node[blend] (bhist) at (14.55,-7.7) {Blend by history bin};
+  \node[blend] (bw)    at (26.25,-7.7) {Weighted blend};
+  \node[blend] (blrn)  at (37.95,-7.7) {Learned blend};
+  \finalstar{bw}
+
+  % activity filters
+  \node[filt] (fhard) at (14.55,-11.1) {Hard};
+  \node[filt] (ffix)  at (26.25,-11.1) {Fixed soft};
+  \node[filt] (flrn)  at (37.95,-11.1) {Learned soft};
+  \finalstar{ffix}
+
+  % flow between stages
+  \draw[flow] (q.south)      -- (26.25,-2.4);
+  \draw[flow] (26.25,-5.6)   -- (26.25,-6.4);
+  \draw[flow] (26.25,-9.0)   -- (26.25,-9.8);
+  \draw[flow] (26.25,-12.4)  -- (out.north);
+\end{tikzpicture}
+\par}

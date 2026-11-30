@@ -1,0 +1,215 @@
+% Theme for the G5 poster (IIC3633, 2026-2).
+% Adapted from the Gemini theme by Anish Athalye (MIT), see LICENSE-gemini.md.
+% Changes: fonts loaded from files, fixed printed sizes, own header and footer,
+% left-aligned block titles with an accent rule, fixed-height blocks.
+% Layout and sizes follow docs/plan/poster.md, sections 4 and 5.
+
+% ====================
+% Dependencies
+% ====================
+
+\RequirePackage{ragged2e}
+\RequirePackage{changepage}
+\RequirePackage{fontspec}
+\RequirePackage{calc}
+\AtBeginDocument{\frenchspacing}
+
+% ====================
+% Layout (cm, A0 landscape 118.9 x 84.1)
+% ====================
+
+\newlength{\postermargin}   \setlength{\postermargin}{2.5cm}
+\newlength{\sepwidth}       \setlength{\sepwidth}{2.5cm}    % between columns
+\newlength{\blockgap}       \setlength{\blockgap}{2.5cm}    % between blocks in a column
+\newlength{\posterheadheight}     \setlength{\posterheadheight}{12cm}
+\newlength{\posterfootheight}     \setlength{\posterfootheight}{3cm}
+\newlength{\usablewidth}
+\setlength{\usablewidth}{\paperwidth-2\postermargin-2\sepwidth}
+\newlength{\usableheight}
+\setlength{\usableheight}{\paperheight-\posterheadheight-\posterfootheight-2\postermargin}
+
+% ====================
+% Fonts (files shipped with TeX Live: lato, raleway)
+% ====================
+
+\newfontfamily\Raleway{Raleway}[
+  Extension=.otf,
+  UprightFont=*-Regular,
+  BoldFont=*-Bold,
+  ItalicFont=*-RegularItalic,
+  BoldItalicFont=*-BoldItalic,
+  Ligatures=TeX]
+
+\usefonttheme{professionalfonts}
+
+% Lato Regular for body text: Gemini's Lato Light is too thin printed at 1-2 m.
+\setsansfont{Lato}[
+  Extension=.ttf,
+  UprightFont=*-Regular,
+  BoldFont=*-Bold,
+  ItalicFont=*-Italic,
+  BoldItalicFont=*-BoldItalic,
+  Ligatures=TeX]
+
+% Math in Fira Math, a sans face that sits well next to Lato.
+\RequirePackage{unicode-math}
+\setmathfont{FiraMath-Regular.otf}
+\setmathrm{Lato}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+
+% Printed sizes (plan section 5): title 100, block title 50, text 28, caption 24, refs 20.
+\renewcommand*{\tiny}{\fontsize{18pt}{22pt}\selectfont}
+\renewcommand*{\scriptsize}{\fontsize{20pt}{25pt}\selectfont}
+\renewcommand*{\footnotesize}{\fontsize{22pt}{27pt}\selectfont}
+\renewcommand*{\small}{\fontsize{24pt}{30pt}\selectfont}
+\renewcommand*{\normalsize}{\fontsize{28pt}{35pt}\selectfont}
+\renewcommand*{\large}{\fontsize{36pt}{44pt}\selectfont}
+\renewcommand*{\Large}{\fontsize{44pt}{54pt}\selectfont}
+\renewcommand*{\LARGE}{\fontsize{50pt}{60pt}\selectfont}
+\renewcommand*{\huge}{\fontsize{72pt}{86pt}\selectfont}
+\renewcommand*{\Huge}{\fontsize{100pt}{108pt}\selectfont}
+
+\setbeamerfont{normal text}{size=\normalsize}
+\setbeamerfont{headline title}{family=\Raleway,size=\Huge,series=\bfseries}
+\setbeamerfont{headline author}{family=\Raleway,size=\Large}
+\setbeamerfont{headline institute}{family=\Raleway,size=\Large}
+\setbeamerfont{block title}{family=\Raleway,size=\LARGE,series=\bfseries}
+\setbeamerfont{block body}{size=\normalsize}
+\setbeamerfont{heading}{series=\bfseries}
+\setbeamerfont{caption}{size=\small}
+\setbeamerfont{bibliography item}{size=\scriptsize}
+\setbeamerfont{bibliography entry author}{size=\scriptsize}
+\setbeamerfont{footline}{family=\Raleway,size=\large}
+
+% ====================
+% Elements
+% ====================
+
+\def\@listi{\leftmargin\leftmargini \topsep 1ex \parsep 0\p@ \@plus\p@ \itemsep 0.5ex}
+\setbeamertemplate{itemize item}{\raise0.5ex \hbox{\vrule width 0.5ex height 0.5ex}}
+\setbeamertemplate{itemize subitem}{\raise0.3ex \hbox{\vrule width 0.5ex height 0.5ex}}
+\setbeamertemplate{enumerate item}{\insertenumlabel.}
+\setlength\belowdisplayshortskip{2ex}
+
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{caption label separator}[period]
+\setlength{\abovecaptionskip}{2ex}
+\setlength{\belowcaptionskip}{1ex}
+
+\setbeamertemplate{bibliography item}[text]
+\setbeamertemplate{bibliography entry article}{}
+\setbeamertemplate{bibliography entry title}{}
+\setbeamertemplate{bibliography entry location}{}
+\setbeamertemplate{bibliography entry note}{}
+
+\beamertemplatenavigationsymbolsempty
+
+% ====================
+% Header: logo on the left, then title, authors and institute, left-aligned
+% ====================
+
+\newcommand{\insertlogoleft}{}
+\newcommand{\logoleft}[1]{\renewcommand{\insertlogoleft}{#1}}
+\newlength{\logoboxwidth}\setlength{\logoboxwidth}{8cm}
+\newcommand{\headsep@dot}{\quad·\quad}
+
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=\posterheadheight,dp=0pt]{headline}%
+    \vbox to \posterheadheight{%
+      \vfill
+      \hbox to \paperwidth{%
+        \hspace*{\postermargin}%
+        \parbox[c]{\logoboxwidth}{\centering\insertlogoleft}%
+        \hspace*{\sepwidth}%
+        \parbox[c]{\paperwidth-2\postermargin-\logoboxwidth-\sepwidth}{%
+          \raggedright
+          {\usebeamerfont{headline title}\usebeamercolor[fg]{headline title}\inserttitle\par}%
+          \vspace{0.7cm}%
+          {\usebeamerfont{headline author}\usebeamercolor[fg]{headline author}%
+           \insertauthor\headsep@dot\insertinstitute\par}%
+        }%
+        \hfill}%
+      \vfill}%
+  \end{beamercolorbox}%
+}
+
+% ====================
+% Footer: three slots (left, center, right)
+% ====================
+
+\newcommand{\footerleft}{}
+\newcommand{\footercenter}{}
+\newcommand{\footerright}{}
+\newcommand{\setfooter}[3]{%
+  \renewcommand{\footerleft}{#1}%
+  \renewcommand{\footercenter}{#2}%
+  \renewcommand{\footerright}{#3}}
+
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=\posterfootheight,dp=0pt]{headline}%
+    \vbox to \posterfootheight{%
+      \vfill
+      \usebeamerfont{footline}%
+      \hbox to \paperwidth{%
+        \hspace*{\postermargin}%
+        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][l]{$\vcenter{\hbox{\footerleft}}$}%
+        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][c]{$\vcenter{\hbox{\footercenter}}$}%
+        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][r]{$\vcenter{\hbox{\footerright}}$}%
+        \hspace*{\postermargin}}%
+      \vfill}%
+  \end{beamercolorbox}%
+}
+
+% ====================
+% Blocks: left-aligned title, thin accent rule, justified body
+% ====================
+
+\setbeamertemplate{block begin}{%
+  {\usebeamerfont{block title}\usebeamercolor[fg]{block title}\insertblocktitle\par}%
+  \vspace{0.35cm}%
+  {\usebeamercolor{block separator}\color{bg}\rule{\linewidth}{0.12cm}\par}%
+  \vspace{0.6cm}%
+  \usebeamerfont{block body}\usebeamercolor[fg]{block body}%
+  \justifying
+  \setlength{\parskip}{0.6em}%
+}
+\setbeamertemplate{block end}{\par}
+
+% ====================
+% Observation and question: \observation{sentence with \stat{number}}{label}{question}
+% \stat marks the key number in bold navy; the question follows on its own line.
+% ====================
+
+\newcommand{\stat}[1]{{\bfseries\color{g5navy}#1}}
+\newcommand{\observation}[3]{%
+  \par\vspace{0.5em}%
+  {\setlength{\parskip}{0.2em}\raggedright
+  #1\par
+  {\color{g5navy}#2.}\enspace\textit{#3}\par}}
+
+% ====================
+% Fixed-height block: \begin{posterblock}{height}{title} ... \end{posterblock}
+% With \showguidestrue each block's area is outlined in light gray.
+% ====================
+
+\newcommand{\posterbodystart}{\vspace*{-\baselineskip}\vspace*{\dimexpr\postermargin-0.2cm\relax}}
+
+\newif\ifshowguides
+\showguidesfalse
+
+\newenvironment{posterblock}[2]{%
+  \def\posterblock@height{#1}%
+  \setbox0=\vbox\bgroup\hsize=\linewidth\linewidth=\hsize
+  \begin{minipage}[t][#1][t]{\linewidth}%
+  \begin{block}{#2}%
+}{%
+  \end{block}%
+  \end{minipage}%
+  \egroup
+  \ifshowguides
+    {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1pt}%
+     \fcolorbox{g5guide}{white}{\box0}}%
+  \else
+    \box0
+  \fi
+  \par
+}

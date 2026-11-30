@@ -1,8 +1,12 @@
 # Plan del póster
 
 Parte del [plan general](general.md). Define qué tiene el póster, cómo se ve y cómo se arma.
-Se puede comenzar sin los resultados finales. Cuando el notebook v3 esté completo se actualizan
-el póster y este plan.
+
+**Estado (2026-11-30).** La plantilla y la columna izquierda (Motivation, Data and protocol)
+están cerradas. El bloque Method está armado y aprobado con su diagrama. Faltan Results,
+Analysis, Conclusions, References, el título y el logo UC. Las fuentes están en
+[`poster/`](../../poster/) y se compilan con `lualatex poster.tex` desde esa carpeta (§8). Las
+cifras salen del notebook v3 final, ya en `main` (§7).
 
 ## 1. Requisitos
 
@@ -29,6 +33,8 @@ Modelos a seguir:
 - G01 y G04 de 2026-1 y G16 de 2025-2, por diagramación, estilo y contenido. Los tres están
   hechos en LaTeX con el tema Gemini, igual que G13 de 2026-1.
 - G03 de 2026-1, por su diseño, aunque es denso en contenido.
+- G11 de 2025-2, por su diagrama de método: cajas en paralelo que llegan a una etapa de
+  agregación, con las variantes probadas a la vista. Inspiró nuestro diagrama (§6.3).
 
 A evitar:
 - Muros de texto (G11, G12 y G16 de 2026-1).
@@ -47,79 +53,95 @@ los resultados según la pregunta que responden. Ninguno es de recomendación de
 - A0 horizontal: 118,9 × 84,1 cm. Los pósters de 84,1 × 59,4 cm del semestre pasado son A1,
   con la misma proporción, así que la diagramación sirve para ambos tamaños.
 - LaTeX con Beamer y `beamerposter`, sobre el tema libre Gemini
-  (`github.com/anishathalye/gemini`, licencia MIT). Se le cambian el color, el encabezado y el
-  pie. Compila con lualatex.
+  (`github.com/anishathalye/gemini`, licencia MIT, copia en `poster/LICENSE-gemini.md`). Se le
+  cambiaron el color, el encabezado, el pie y los bloques. Compila con lualatex.
 - Por qué LaTeX:
   - el PDF compilado es exactamente el que se imprime;
   - en el repo quedan solo archivos de texto livianos;
   - pptx convertido a PDF descuadra el texto, como en varias plantillas del profesor.
-- Idioma: inglés si los resultados alcanzan a estar, como el paper (ver el plan general).
+- Idioma: inglés, como el paper.
 
 ## 4. Diagramación
 
-Medidas aproximadas sobre A0. Se ajustan al verlo impreso.
+Medidas sobre A0, tal como están en `poster/beamerthemeg5.sty` y `poster/poster.tex`. Se
+ajustan al verlo impreso.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ [logo UC]   Título (1–2 líneas)                                          │ encabezado
-│             Autores · PUC Chile · IIC3633 Sistemas Recomendadores 2026-2 │ ~12 cm
+│             Autores · PUC Chile · IIC3633 Recommender Systems 2026-2     │ 12 cm
 ├────────────────────┬──────────────────────────────┬──────────────────────┤
-│ Context and        │ Method                       │ Analysis             │
-│ research questions │                              │                      │
+│ Motivation         │ Method                       │ Analysis             │
 │                    │                              │                      │
 │                    │                              │                      │
-│                    ├──────────────────────────────┤                      │
-│                    │ Results                      ├──────────────────────┤
-├────────────────────┤                              │ Conclusions and      │
-│ Data and protocol  │                              │ future work          │
+├────────────────────┤                              │                      │
+│ Data and protocol  │                              ├──────────────────────┤
+│                    ├──────────────────────────────┤ Conclusions and      │
+│                    │ Results                      │ future work          │
 │                    │                              ├──────────────────────┤
 │                    │                              │ References           │
 ├────────────────────┴──────────────────────────────┴──────────────────────┤
-│ github.com/fvidalf/jth-recsys [QR]  ·  IIC3633 2026-2  ·  Grupo 5        │ pie ~3 cm
+│ github.com/fvidalf/jth-recsys [QR]  ·  IIC3633 2026-2  ·  Group 5        │ pie 3 cm
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Elemento | Medida |
 |---|---|
-| Márgenes exteriores | 2,5 cm |
-| Encabezado | ~12 cm de alto, ancho completo |
-| Pie | ~3 cm de alto, ancho completo |
-| Separación entre columnas | 2,5 cm |
+| Márgenes exteriores, separación entre columnas y entre bloques | 2,5 cm |
+| Encabezado | 12 cm de alto, ancho completo |
+| Pie | 3 cm de alto, ancho completo |
 | Columnas | 30 % / 40 % / 30 % del ancho útil (≈ 33 / 44 / 33 cm) |
-| Columna izquierda | Contexto ≈ 55 % del alto, Datos ≈ 45 % |
-| Columna central | Método ≈ 35 %, Resultados ≈ 65 % |
-| Columna derecha | Análisis ≈ 55 %, Conclusiones ≈ 30 %, Referencias ≈ 15 % |
+| Columna izquierda | Motivation 45 % del alto, Data and protocol 55 % |
+| Columna central | Method 60 %, Results 40 % (≈ 24 cm) |
+| Columna derecha | Analysis 55 %, Conclusions 30 %, References 15 % (sin ajustar todavía) |
 
+- Cada bloque tiene alto fijo (entorno `posterblock`). Si el contenido se pasa, pisa al bloque
+  de abajo: hay que mirar el render después de cada cambio. `\showguidestrue` dibuja el
+  contorno de cada bloque para diagramar.
 - Se lee por columnas, de izquierda a derecha. Los bloques no se numeran.
 - Texto total: entre 700 y 900 palabras.
-- Qué figuras, tablas o diagramas lleva cada bloque se decide al armar el póster, viéndolo.
-  Un bloque lleva figura solo si la necesita.
+- Qué figuras, tablas o diagramas lleva cada bloque se decide con el equipo, viéndolo
+  renderizado. Un bloque lleva figura solo si la necesita.
+- Results quedó con poco alto porque Method necesita el diagrama y su texto. Si Results no
+  cabe, la primera opción es sacar la ecuación de Method (libera ≈ 4 cm). La segunda es
+  mover parte de Results a la columna derecha.
 
 ## 5. Estilo
 
-Colores (punto de partida, se ajustan al verlo):
+Colores (definidos en `poster/beamercolorthemeg5.sty`):
 
 | Uso | Color |
 |---|---|
-| Encabezado y pie | azul oscuro `#1B3A5C`, texto blanco |
-| Acento: nuestro sistema en todas las figuras y la línea bajo los títulos | naranjo `#E07A1F` |
-| Modelos de referencia | grises `#7F7F7F` y `#BFBFBF` |
+| Encabezado y pie, títulos de bloque, cifras destacadas | azul oscuro `#1B3A5C` |
+| Acento: línea bajo los títulos, estrella del sistema final, nuestro sistema en las figuras | naranjo `#E07A1F` |
+| Modelos de referencia en las figuras | grises `#7F7F7F` y `#BFBFBF` |
 | Texto | `#222222` sobre fondo blanco |
+| Diagrama del método, una por etapa | azul `#3C78B4` (modelos), verde azulado `#2A9D8F` (mezcla), morado `#7D5BA6` (filtro) |
 
-Azul y naranjo se distinguen con daltonismo. La misma paleta se define una vez y la usan el
-tema del póster y las figuras del notebook.
+Azul y naranjo se distinguen con daltonismo. Las figuras del notebook deben usar los mismos
+valores.
 
 Tipografía:
-- Fuentes de Gemini: Raleway en los títulos y Lato en el texto.
-- Tamaños impresos: título ≈ 100 pt, títulos de bloque ≈ 50 pt, texto ≈ 30 pt, pies de
-  figura ≈ 24 pt, referencias ≈ 20 pt. Todo se lee a 1–2 m.
+- Raleway en los títulos y Lato Regular en el texto (Gemini usa Lato Light, que impreso se ve
+  muy delgado). Las matemáticas van en Fira Math, una sans que combina con Lato.
+- Tamaños impresos: título 100 pt, títulos de bloque 50 pt, texto 28 pt, pies de figura
+  24 pt, referencias 20 pt. El plan decía ≈ 30 pt para el texto; se bajó a 28 para que la
+  columna izquierda cupiera.
 
-Bloques:
-- Títulos simples en inglés ("Results", "Method"), sin numerar, con una línea fina de acento
-  debajo.
-- El hallazgo va en la primera línea del texto o en el pie de la figura, no en el título.
-- El texto va en párrafos breves. No se abren párrafos con frases en negrita que hacen de
-  subtítulo, y solo se enumera cuando el contenido es de verdad una lista.
+Texto:
+- Párrafos breves y conectados, en inglés. Nada de frases en negrita que hacen de subtítulo, ni
+  listas si el contenido no es de verdad una lista.
+- Sin punto y coma. Se usan conectores, y cada oración deja claro quién es el sujeto.
+- Cada término se define antes de usarlo, y se dice qué hacemos antes de hablar de métricas.
+- La negrita se usa con mucha mesura, solo en lo que hace falta para entender el póster
+  completo. Hoy: la tarea ("recommend jobs to candidates"), el objetivo ("beat LR under the
+  paper's own protocol"), qué es una consulta ("query") y los dos grupos de candidatos
+  ("warm", "new").
+- Las cifras clave dentro de una oración van con `\stat{}` (negrita azul). Cada observación de
+  Motivation va seguida de su pregunta, con `\observation{}`.
+- Se usan los nombres del notebook para los mecanismos ("weighted blend", "blend by history
+  bin", "learned blend", "hard", "fixed soft", "learned soft", "dynamic job profile"), los
+  mismos en la figura y en el texto.
 
 Figuras:
 - Se exportan en PDF vectorial al tamaño físico que ocupan en el póster, para que la letra
@@ -130,129 +152,192 @@ Figuras:
 - Intervalos de 95 % como barras de error.
 - Candidatos con historial y nuevos van en dos paneles, no en dos colores.
 - En inglés, con punto decimal.
+- Los diagramas esquemáticos (como el del método) se dibujan en TikZ dentro del póster. Las
+  figuras con datos salen del notebook.
 
 Tablas:
 - booktabs, tres decimales, el mejor valor en negrita y los intervalos en letra menor.
 - Máximo unas seis filas por tabla.
 
-Encabezado y pie:
-- Encabezado: logo UC a la izquierda, título, autores, PUC Chile y el curso.
-- Pie: link al repo con su QR a la izquierda, curso al centro, grupo a la derecha.
-
 ## 6. Contenido por bloque
 
-Dice qué información va en cada bloque, no cómo se muestra. Las figuras, tablas y diagramas se
-deciden al armar el póster, salvo lo indicado como acordado. Las cifras vienen de la
-propuesta, del informe intermedio o del v2; en el póster van las que calcule el v3.
+Dice qué información va en cada bloque. Las cifras de 6.4 a 6.6 son del v3 final y vienen
+de `results/v3_test.csv`, `results/v3_test_ladders.csv` y `results/v3_frozen.json`. Cada cifra que entre al póster lleva un comentario en el `.tex` con su
+archivo y sección del notebook, como en los bloques ya escritos.
 
-### 6.1 Context and research questions (columna izquierda, arriba)
+### 6.1 Motivation (columna izquierda, arriba): listo
 
-- El problema: recomendar ofertas laborales a candidatos (c2j) en JTH (Romero et al.,
-  RecSys '26), con siete años de procesos de selección curados por reclutadores en Francia y un
-  protocolo cronológico.
-- Por qué es difícil, contado como lo que significan los datos, con la cita: ofertas y
-  candidatos duran poco, el cold start es continuo y el tiempo domina la relevancia, al punto de
-  que el mejor modelo del paper casi no funciona sin variables temporales.
-- Lo que encontramos y qué motiva:
-  - la oferta correcta casi siempre tuvo actividad reciente → filtro por actividad;
-  - LR y CF fallan en candidatos distintos → mezcla de modelos;
-  - las ofertas tienen historial cuando los candidatos no → modelo centrado en la oferta.
-- Las tres preguntas de investigación (filtro, mezcla, modelo centrado en la oferta).
-- Fuente: v3 §1.
+El problema (c2j en JTH), por qué es difícil (vida corta de ofertas y candidatos, cold start
+continuo, LR cae de 0.283 a 0.031 MRR sin variables temporales) y el objetivo: superar a LR con
+el protocolo del paper y medir qué aporta cada parte. Siguen tres observaciones de validación,
+cada una con su pregunta:
+- 87 % de las ofertas relevantes tuvo un proceso en los 30 días previos, ventana que tiene el
+  2 % del catálogo → Q1, filtro por actividad.
+- CF saca 0.037 MRR en candidatos nuevos frente a 0.350 de LR, pero gana en los que tienen
+  historial → Q2, mezcla.
+- 90 % de las ofertas relevantes ya tiene historial, frente a 34 % de los candidatos → Q3,
+  modelo construido con los candidatos recientes de cada oferta.
 
-### 6.2 Data and protocol (columna izquierda, abajo)
+Fuente: v3 §1.3 y §2.2 (las salidas no cambiaron entre el punto de control y el v3 final).
+Pendiente menor: Q2 dice "blending the two", y la mezcla final tiene cuatro modelos.
 
-- Cifras básicas de JTH y del split oficial, incluida la proporción de candidatos y ofertas
-  nuevos en test.
-- El protocolo: P1 para elegir parámetros, P2 para comparar sistemas, congelar y una corrida
-  de test por congelamiento.
-- La tarea y las métricas: consulta (candidato, día), top-1000, MRR principal y nDCG@10,
-  separando candidatos con historial y nuevos; intervalos por bootstrap pareado en bloques de
-  7 días.
-- Fuente: v3 §1.
+### 6.2 Data and protocol (columna izquierda, abajo): listo
 
-### 6.3 Method (columna central, arriba)
+Cifras de JTH, tabla de los cuatro bloques (train, P1, P2, test) con periodo, consultas y uso,
+definición de consulta como par $q=(c,t)$, catálogo $J_t$, top 1,000, fórmulas de MRR y
+nDCG@10, separación warm/new (62 % de las consultas de test son de candidatos nuevos) y una
+línea sobre los intervalos (bootstrap por semanas). Fuente: v3 §1.1 y §8.
 
-- Qué se prueba: tres componentes, cada uno con varias opciones.
-  - Filtro por actividad: duro, suave fijo y suave aprendido.
-  - Mezcla de modelos: las familias de ensamble del v3.
-  - Contexto de la oferta (Etapa 2): perfil dinámico y versión secuencial (GRU4Rec adaptado);
-    el boosting solo si llega a resultados.
-- Los modelos base que entran: LR oficial, CF limpio y TF-IDF.
-- Fórmulas candidatas: los dos filtros suaves y la mezcla.
-- **Pendiente, necesita una vuelta importante: cómo mostrar el método.** No hay un único
-  pipeline. Se prueban varias opciones por componente, y una figura de flujo lineal daría a
-  entender lo contrario. Se resuelve antes de dibujar nada, con lo que quede en el v3.
+### 6.3 Method (columna central, arriba): listo
 
-### 6.4 Results (columna central, abajo)
+Una línea dice qué muestra la figura. El diagrama (`poster/fig_method.tex`, TikZ) va de
+arriba abajo: consulta → franja de modelos de puntaje → franja de mezcla → franja de filtro
+→ top 1,000. Cada franja tiene su color y muestra todas las alternativas comparadas, con el
+mismo peso visual. Una estrella naranja marca las piezas del sistema final:
+- modelos: LR, CF, TF-IDF, dynamic job profile (con estrella) y sequential GRU (sin estrella,
+  no entró a la mezcla final);
+- mezcla: blend by history bin, weighted blend (con estrella) y learned blend;
+- filtro: hard, fixed soft (con estrella) y learned soft.
 
-- Acordado: una versión pequeña de la tabla principal de test (v3 §12): sistema final frente a
-  LR, con MRR global, con historial y nuevos, nDCG@10 y diferencia con su intervalo.
-- La respuesta a cada pregunta de investigación, en orden.
-- La visualización principal de la escalera de componentes (de LR al sistema final) está por
-  decidir. Se elige viéndola.
-- Fuente: v3 §8 y §10. Mientras tanto, el test congelado del v2 (LR 0,286; LR + SF 0,328;
-  mezcla + SF 0,358; TF-IDF + SA 0,357). Si la Etapa 2 no llega a test, se muestra en P2,
-  indicando que es de validación.
+Q1–Q3 van junto a la franja o la caja a la que responden. Debajo hay un párrafo breve por
+etapa y la ecuación del sistema final con llaves de color por etapa:
+$\mathrm{score}=\log\big(\sum_m w_m\,\tilde s_m\big) - r\,\Delta(j,t)$. Los pesos finales no
+se muestran. El GRU no se marca como preliminar en este bloque (decisión del equipo). Si
+Results o Analysis lo mencionan, ahí se dice que es preliminar.
 
-### 6.5 Analysis (columna derecha, arriba)
+### 6.4 Results (columna central, abajo): pendiente
 
-- Figura A: filtro sobre todos los modelos de referencia, en P2, sin y con filtro, con los
-  controles de solo actividad como referencia.
-- Figura B: de dónde viene la ganancia de la mezcla. Con historial, CF suma lo que LR no capta
-  (0,287 → 0,366). En nuevos la mezcla es LR + SF por construcción.
+Espacio: ≈ 44 × 24 cm. Lo que tiene que decir, en este orden:
+
+1. **El hallazgo, en la primera línea.** En test, el sistema final (weighted blend + fixed
+   soft) obtiene MRR 0.454 [0.415, 0.496] frente a 0.286 [0.264, 0.312] de LR, una diferencia
+   de +0.168 [+0.143, +0.193]. Mejora tanto en candidatos con historial (0.237 → 0.419) como en
+   nuevos (0.317 → 0.476). nDCG@10: 0.494 frente a 0.327. El paper reporta 0.283 para LR, y
+   0.286 es nuestra re-ejecución.
+2. **Tabla pequeña de test** (acordada, ≤ 6 filas): LR (official) 0.286, LR + fixed soft 0.328,
+   TF-IDF + fixed soft 0.349, dynamic job profile + fixed soft 0.441 [0.403, 0.482] (el mejor
+   modelo solo) y el sistema final 0.454. Columnas: MRR con intervalo, nDCG@10, warm, new y
+   Δ frente a LR con intervalo. Fuente: `v3_test.csv`.
+3. **La respuesta a Q1–Q3 con la escalera anidada de test** (un componente por escalón, Δ
+   frente al escalón anterior, `v3_test_ladders.csv`):
+   - LR → LR + fixed soft: +0.041 [+0.033, +0.050] (Q1);
+   - + CF: 0.359, +0.032 [+0.025, +0.039], todo en warm (+0.083) y exactamente 0 en nuevos,
+     por construcción (Q2);
+   - + TF-IDF: 0.391, +0.031 [+0.023, +0.041] (warm +0.016, new +0.041);
+   - + profile: 0.456, +0.065 [+0.053, +0.078] (warm +0.030, new +0.087) (Q3);
+   - rebalancear los pesos libremente (el sistema final) frente al último escalón: −0.002
+     [−0.005, +0.001], no aporta.
+4. **Visualización de la escalera: por decidir con el equipo.** Candidata: barras
+   horizontales por escalón en dos paneles (warm / new). El notebook no tiene hoy una figura del
+   resultado principal ni de la escalera, y no se vuelve a correr antes del póster (§7).
+
+Cuidados:
+- La blend by history bin saca 0.458 en test, algo más que el sistema final. No se cambia: el
+  sistema final se eligió en P2 y quedó congelado antes de test. Si aparece, se dice así.
+- Todas las cifras de test son de la segunda corrida de test del proyecto. El paper lo
+  declara. En el póster basta con mencionarlo en los límites (6.6).
+
+### 6.5 Analysis (columna derecha, arriba): pendiente
+
+- Figura A: el filtro sobre todos los modelos de referencia, en P2 (sin filtro / hard / fixed
+  soft / learned soft). LR 0.309 / 0.357 / 0.374 / 0.395, TF-IDF 0.071 / 0.432 / 0.459 /
+  0.459, CF limpio 0.106 / 0.148 / 0.149 / 0.234, Recency 0.046 / 0.062 / 0.075 / 0.180, Most
+  Popular 0.007 / 0.114 / 0.154 / 0.186, Random 0.001 / 0.073 / 0.091 / 0.180. La figura existe:
+  `figures/v3_filters_all_references.png`, generada por el notebook (no versionada). Los controles
+  de solo actividad sirven de referencia: en test, 0.075 (fijo) y 0.130 (aprendido).
+- Figura B: de dónde viene la ganancia de la mezcla. En candidatos con historial, CF suma lo
+  que LR no capta (LR + fixed soft → + CF: 0.288 → 0.371 en test del v3). En nuevos, la ganancia
+  viene de TF-IDF (+0.041) y del perfil (+0.087).
 - Una línea sobre el filtro aprendido frente al fijo en LR: con la grilla extendida no hay
   diferencia clara (+0,005 [−0,001; 0,011] en test, v3 final; el −0,040 del informe intermedio
   era un artefacto de un λ en el borde de la grilla).
+- Una línea sobre el GRU, si hay espacio y solo como resultado preliminar: un GRU sobre los
+  candidatos de cada oferta quedó bajo el perfil dinámico en validación y por eso no entró a la
+  mezcla. **Sin cifras**: las del GRU (0.383 en test) son provisionales y se corrigen para el
+  paper.
 - Si hay espacio, uno de estos:
-  - análisis de parámetros (λ/τ);
+  - análisis de parámetros (`figures/v3_parameter_analysis.png`);
   - ejemplo con el top-5 de un candidato antes y después del filtro, solo con columnas
     gruesas (categoría del cargo, área, días desde la última actividad), sin código postal,
     salario ni atributos sensibles. La licencia prohíbe intentar desanonimizar, no mostrar
     datos, pero la ficha del dataset advierte un riesgo residual con vectores de atributos
     largos.
-- Fuente: v3 §3, §6 y §9.
+- Fuente: v3 §3, §5 y §6.
 
-### 6.6 Conclusions and future work (columna derecha, al medio)
+### 6.6 Conclusions and future work (columna derecha, al medio): pendiente
 
-- Respuesta corta a las tres preguntas.
+- Respuesta corta a cada pregunta, con los nombres de Motivation:
+  - Q1: el filtro por actividad mejora a todos los modelos, y es lo que vuelve útiles a los
+    modelos de contenido (TF-IDF +0.303 en test).
+  - Q2: la mezcla suma sobre el filtro, y CF aporta solo en candidatos con historial.
+  - Q3: el perfil dinámico es el mejor modelo solo y el escalón que más suma en la mezcla,
+    sobre todo en candidatos nuevos.
 - Límites: la vigencia de una oferta no se observa (la actividad es un sustituto), y el test
   del v3 es una segunda corrida que se declara como tal.
-- Trabajo futuro, según lo que deje abierto el v3.
+- Trabajo futuro: el GRU reevaluado con su logit, y un modelo de boosting sobre las mismas
+  señales.
 
-### 6.7 References (columna derecha, abajo)
+### 6.7 References (columna derecha, abajo): pendiente
 
-- Entre cuatro y seis: Romero et al. 2026 (JTH), Jahrer et al. 2010 (blending), Adomavicius y
-  Tuzhilin (contexto), Ding y Li 2005 (decaimiento temporal), Hidasi et al. (GRU4Rec) y
-  Volkovs et al. 2017 si entra el boosting.
+Entre cuatro y seis, todas ya verificadas en `references/`: Romero et al. 2026
+(`romero_jth_2026`, ya en el póster), Jahrer et al. 2010 (`jahrer_combining_2010`, blend by
+history bin), Sill et al. 2009 (`sill_feature-weighted_2009`, learned blend), Hidasi et al.
+2016 (`hidasi_session-based_2016`, GRU4Rec), Ding y Li 2005 (`ding_time_2005`, decaimiento
+temporal) y Li et al. 2023 (`li_text_2023`, Recformer) si se menciona el GRU. Las [2]–[4] del
+póster son relleno.
 
-### 6.8 Lo que no va
+### 6.8 Título y encabezado: pendiente
+
+- El título se propone al final, cuando Results esté escrito, a partir del hallazgo
+  principal.
+- El logo UC falta. Hoy hay una caja de relleno de 7 cm.
+
+### 6.9 Lo que no va
 
 - Trabajo relacionado como sección: queda en las referencias.
 - Grillas y configuración experimental detallada: a lo más una línea.
-- Anexos del paper (variantes de campos de TF-IDF, CF oficial frente a limpio).
+- Anexos del paper (variantes de campos de TF-IDF, descomposición del CF oficial frente al
+  limpio, RRF limpio).
 
-## 7. Insumos que necesita del notebook v3
+## 7. Insumos del notebook v3
 
-Se suman a [`resultados.md`](resultados.md) cuando corresponda; no están ahí todavía.
-
-- Tabla principal de test (ya prevista en `resultados.md` §12), en versión reducida.
-- Figuras A y B del análisis (6.5) y, si entra, la del análisis de parámetros.
-- La visualización de resultados que se elija para 6.4.
-- Versión póster de las figuras: PDF vectorial, al tamaño de su espacio, con la paleta del §5.
+- **Dónde están.** En `main` desde el PR #7: notebook `scripts/02_resultados_finales_v3.ipynb`,
+  y en `results/` los CSV `v3_*.csv` y `v3_frozen.json`, versionados. Las figuras
+  (`figures/v3_*.png`) y las tablas LaTeX (`results/tabla_v3_*.tex`) están ignoradas por git:
+  existen donde se corrió el notebook, o se regeneran corriéndolo.
+- **Faltan para el póster:** la figura de la escalera (6.4) y la figura B (6.5), y versiones
+  en PDF vectorial al tamaño de su espacio. Se piden a quien lleva el notebook. Se agregarían
+  en v3 §9, que no se vuelve a correr antes del póster.
+- **No usar:** las cifras del GRU (provisionales).
 
 ## 8. Cómo se arma
 
-- En una sesión de Claude Code en VS Code. En cada iteración la sesión compila, renderiza el
-  PDF a imagen y se lo muestra al usuario, que va diciendo qué cambiar.
-- En el repo: carpeta `poster/` con el `.tex`, el tema adaptado y los logos. El PDF (ya ignorado
-  por `*.pdf`), los auxiliares de LaTeX y las figuras generadas no se suben.
-- Orden:
-  1. Plantilla: encabezado, pie, columnas, paleta y tipografía, con bloques vacíos.
-  2. Bloques 6.1 y 6.2, que no dependen de los resultados finales. El 6.3 espera la vuelta
-     pendiente sobre cómo mostrar el método.
-  3. Bloques 6.4 y 6.5 con los números del v2, marcados como provisionales.
-  4. Cuando el v3 esté completo: reemplazar figuras y números, y actualizar este plan.
+Archivos en `poster/`:
+
+| Archivo | Qué es |
+|---|---|
+| `poster.tex` | Documento principal: alturas de bloques, encabezado, pie y el texto de cada bloque |
+| `fig_method.tex` | Diagrama del método en TikZ, incluido con `\input` |
+| `beamerthemeg5.sty` | Tema adaptado de Gemini: medidas, fuentes, encabezado, pie, bloques y los macros `\stat`, `\observation` y `posterblock` |
+| `beamercolorthemeg5.sty` | Paleta |
+| `LICENSE-gemini.md` | Licencia MIT de Gemini |
+
+- **Compilar:** `cd poster && lualatex poster.tex`. Requiere TeX Live con beamer,
+  beamerposter, pgf/TikZ, raleway, lato, unicode-math, firamath, qrcode, anyfontsize,
+  ragged2e, changepage y lipsum (relleno, se saca al final). Con TinyTeX:
+  `tlmgr install <paquete>`.
+- **Revisar:** renderizar el PDF a PNG y mirarlo después de cada cambio, porque los bloques
+  tienen alto fijo y un exceso no da error. Por ejemplo:
+  `uv run --with pymupdf python -c "import pymupdf; pymupdf.open('poster.pdf')[0].get_pixmap(dpi=40).save('poster.png')"`.
+- **No se suben** el PDF, los PNG, los auxiliares de LaTeX ni las figuras generadas
+  (`poster/.gitignore` y `*.pdf` del repo).
+- **Forma de trabajo:** en cada iteración se compila, se renderiza y se muestra. El equipo
+  decide qué figuras, tablas y diagramas lleva cada bloque.
+- **Orden de lo que falta:**
+  1. Results (6.4): primero la tabla y el texto, después la visualización de la escalera.
+  2. Analysis (6.5).
+  3. Conclusions (6.6) y References (6.7).
+  4. Título y logo (6.8), y ajuste final de alturas.
 - Revisión antes de entregar:
   - imprimir una prueba en A4 o A3 y leerla a distancia proporcional;
   - cada número trazable a una salida del notebook;
