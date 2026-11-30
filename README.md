@@ -17,11 +17,12 @@ Working with a coding agent? Read [`AGENTS.md`](AGENTS.md) first.
   on validation, frozen in `results/v2_frozen.json` and evaluated once on test
   (`results/v2_test.csv`). Best: weighted blend + fixed soft filter, MRR 0.358 vs 0.286 for
   LR (difference +0.072, 95 % CI [0.061, 0.084]). Source: notebook v2.
-- **Final results** (notebook v3, 2026-11-28). The midterm fixes and Stage 2's dynamic job
-  profile, chosen on validation with one rule, frozen in `results/v3_frozen.json` and evaluated
-  once on test (`results/v3_test.csv`, the project's second test run). Best: blend of LR, CF
-  and the job profile with the shared activity filter, MRR 0.453 vs 0.286 for LR (+0.167,
-  95 % CI [0.140, 0.194]; +0.177 on warm and +0.160 on new candidates).
+- **Final results** (notebook v3, 2026-11-30). The midterm fixes, Stage 2 (dynamic job profile
+  and a job-side GRU), a nested ensemble ladder and the decomposition of clean CF, chosen on
+  validation with one rule, frozen in `results/v3_frozen.json` and evaluated once on test
+  (`results/v3_test.csv`, the project's second test run). Final system: weighted blend of LR,
+  CF, TF-IDF and the job profile with the shared activity filter, MRR 0.454 vs 0.286 for LR
+  (+0.168, 95 % CI [0.143, 0.193]; +0.182 on warm and +0.159 on new candidates).
 - **Plan:** [`docs/plan/general.md`](docs/plan/general.md), with sub-plans for results, poster
   and paper.
 
@@ -70,7 +71,7 @@ out of git because nothing we report uses them.
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete**, superseded by v2. Kept for history. Its numbers (51 configurations, intervals on the same queries used to choose) are not the midterm's. |
 | `scripts/01_datos_y_validacion_v2.ipynb` (v2) | **Midterm, frozen.** Source of every midterm number. |
-| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Final deliverables.** In English; every result, table and figure of the poster and the paper. Re-running it needs `data/`, `external/JTH`, `uv sync` and the reference caches of `scripts/run_references.py` (val and test, ~25 min each); the notebook itself takes ~25 min. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
+| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Final deliverables.** In English; every result, table and figure of the poster and the paper. Re-running it needs `data/`, `external/JTH`, `uv sync` and the reference caches of `scripts/run_references.py` (val and test, ~25 min each); the notebook runs them if they are missing. A full run from scratch took 56 min on a 24-core laptop, test references included; the GRU runs on CPU. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
 
 Notebook v2 reserves the last 12.5 % of the official training period as validation (from
 2023-07-21: 29,599 training processes, 4,231 validation processes, 4,208 queries), split in
@@ -98,8 +99,9 @@ src/jth/systems.py       systems as compositions of the pieces above
 src/jth/uncertainty.py   paired block bootstrap
 src/jth/activity_filters.py  v3 filters by rate, with both limits (fixed, learned, hard)
 src/jth/grid.py          v3 one-pass grids, selection, paired ladders, booktabs tables
-src/jth/ensemble.py      v3 multi-component blend with the shared filter, clean RRF
+src/jth/ensemble.py      v3 blends (free, nested, by history bin, learned) with the shared filter, clean RRF
 src/jth/profile.py       v3 Stage 2 dynamic job profile
+src/jth/sequential.py    v3 Stage 2 job-side GRU (content in and out, trained c2j)
 src/jth/pipeline.py      v3 preparation shared by validation and test
 scripts/                 entry points (table above) and notebooks (see Notebooks)
 docs/plan/               plan for the final deliverables

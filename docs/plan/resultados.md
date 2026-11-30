@@ -14,6 +14,23 @@ final. El paper declara que test se evaluó en el punto de control intermedio y 
 posteriores responden al protocolo y a este plan, no a esos números. El plan de aplicación de
 esa sesión, con su lista de trabajo, está en [`cierre_v3.md`](cierre_v3.md).
 
+Hecho el 2026-11-30: el notebook se corrió completo desde 0, se congeló de nuevo
+(`results/v3_frozen.json`, 30 sistemas, 11 escaleras, 7.445 configuraciones) y se evaluó una
+vez en test (`results/v3_test.csv`, `results/v3_test_ladders.csv`). Cifras principales en test:
+
+- Sistema final (mezcla ponderada con pesos libres, elegida en P2: LR 0,70, CF 0,10, TF-IDF
+  0,05, perfil 0,15, filtro compartido): MRR 0,454 [0,415; 0,496] frente a 0,286 de LR, +0,168
+  [+0,143; +0,193] (+0,182 con historial, +0,159 nuevos). Frente al último escalón anidado,
+  −0,002 [−0,005; +0,001]. La mezcla por historial llega a 0,458 y la aprendida a 0,438.
+- Escalera anidada en test: + CF +0,032, + TF-IDF +0,031, + perfil +0,065. Todos los
+  componentes aportan donde tienen señal.
+- Etapa 2: el GRU (coseno, estado 128, 6 épocas) queda bajo el perfil en P2 por −0,066
+  [−0,088; −0,047], muy por sobre la variación entre 5 semillas (±0,003), así que entra el
+  perfil. En test, −0,058.
+- Descomposición del CF en test: oficial 0,114 → empates fijos +0,007 → suma +0,002 → catálogo
+  limpio −0,004 → 0,119.
+- LR + SA frente a LR + SF en test: +0,005 [−0,001; +0,011].
+
 Cambios decididos el 2026-11-30, ya incorporados en las secciones de abajo:
 
 - Escalera del ensamble anidada, con β por escalón en pasos de 0,05 (§6). La del punto de

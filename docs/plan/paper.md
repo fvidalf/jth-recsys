@@ -33,8 +33,8 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
    un error de presentación que rompía la lógica de las preguntas. El −0,040 [−0,050; −0,030]
    de LR + SA frente a LR + SF en el informe intermedio era un artefacto: el λ elegido quedó en
    el borde de la grilla. Con la grilla extendida, LR + SA frente a LR + SF queda en +0,005
-   [−0,001; 0,011] en el punto de control del v3, sin diferencia clara. La cifra definitiva sale
-   de la corrida final del v3, y el texto explica por qué cambió.
+   [−0,001; 0,011] en test (corrida final del v3, igual que en el punto de control), sin
+   diferencia clara. El texto explica por qué cambió.
 4. De dónde sale la ganancia del ensamble. No es una debilidad. En candidatos nuevos el
    ensamble es LR + SF por construcción, porque el score de CF es constante. En candidatos con
    historial, CF agrega señal que LR no capta (0,287 → 0,366).

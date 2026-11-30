@@ -5,7 +5,7 @@ planes específicos, uno por parte:
 
 | Parte | Documento | Estado |
 |---|---|---|
-| Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Definido; cierre en curso ([`cierre_v3.md`](cierre_v3.md)) |
+| Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Hecho (2026-11-30; [`cierre_v3.md`](cierre_v3.md)) |
 | Póster | [`poster.md`](poster.md) | Definido; se actualiza con los resultados del v3 |
 | Paper | [`paper.md`](paper.md) | Pendiente, con insumos ya decididos |
 
@@ -43,11 +43,14 @@ mejor en candidatos nuevos. Todo esto vive en el notebook v2.
 El notebook v3 (`scripts/02_resultados_finales_v3.ipynb`) tuvo un punto de control el
 2026-11-28: correcciones del feedback, perfil dinámico de la oferta, congelamiento y una
 evaluación de test (la mezcla de LR, CF y el perfil llegó a 0,453 frente a 0,286 de LR). El
-2026-11-30 se decidió llevarlo a su versión final: escalera anidada del ensamble, sistema final
-elegido entre familias de mezcla con los cuatro componentes, modelo secuencial y
-descomposición del CF limpio, con un congelamiento nuevo y el notebook corrido completo desde 0.
-El boosting quedó fuera, como trabajo futuro. Las decisiones están en
-[`resultados.md`](resultados.md) y la lista de trabajo en [`cierre_v3.md`](cierre_v3.md).
+2026-11-30 se llevó a su versión final: escalera anidada del ensamble, sistema final elegido
+entre familias de mezcla con los cuatro componentes, modelo secuencial y descomposición del CF
+limpio, con un congelamiento nuevo, el notebook corrido completo desde 0 y una evaluación de
+test. El sistema final (mezcla ponderada de LR, CF, TF-IDF y el perfil con el filtro
+compartido) alcanza un MRR de 0,454 frente a 0,286 de LR, con una diferencia de +0,168
+[0,143; 0,193]. El GRU queda bajo el perfil, y el boosting quedó fuera, como trabajo futuro.
+Las decisiones y cifras están en [`resultados.md`](resultados.md) y la lista de trabajo en
+[`cierre_v3.md`](cierre_v3.md).
 
 ## 3. Versiones de los archivos
 
@@ -55,7 +58,7 @@ El boosting quedó fuera, como trabajo futuro. Las decisiones están en
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (notebook v1) | Obsoleto. Lo reemplaza el v2, que reproduce sus números. Se conserva como historia. |
 | `scripts/01_datos_y_validacion_v2.ipynb` (notebook v2) | Registro congelado de la Etapa 1 y del informe intermedio. No se modifica. |
-| `scripts/02_resultados_finales_v3.ipynb` (notebook v3) | Vigente. Proyecto completo para la entrega final, con su congelamiento y la segunda corrida de test. Ver [`resultados.md`](resultados.md). |
+| `scripts/02_resultados_finales_v3.ipynb` (notebook v3) | Vigente y final. Proyecto completo para la entrega final, con su congelamiento y la segunda corrida de test. Ver [`resultados.md`](resultados.md). |
 | `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | Obsoletos. Leen el notebook v1. Se conservan como historia. |
 | `scripts/check_v2_reproduces_v1.py` | Histórico. Comprobó que el v2 reproduce al v1. |
 | `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | Reemplazados por la sección 3 del v3 (`results/v3_tfidf_fields.csv`). Se conservan como historia. |

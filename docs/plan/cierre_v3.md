@@ -74,10 +74,10 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
   CF limpio). Sin parámetros: va a test en la corrida final. Destino: notebook y anexo del
   paper, no el póster.
 
-## Decisiones pendientes
+## Decisiones pendientes (todas cerradas)
 
 4. (Hecho) Commit local del merge de main.
-5. Commit del congelamiento nuevo antes de test (el notebook lo exige).
+5. (Hecho) Commit local del congelamiento nuevo antes de test.
 
 ## Trabajo, en orden
 
@@ -91,7 +91,7 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
 - [x] 5. GRU: módulo, `uv add torch`, pruebas, sección del notebook.
 - [x] 6. Descomposición del CF (§11).
 - [x] 7. Notebook: §5 rehecha, §7 congelamiento, §8 y §9 salidas.
-- [ ] 8. Corrida completa desde 0 hasta el congelamiento.
-- [ ] 9. Commit del congelamiento y corrida de test, una vez.
-- [ ] 10. Cierre: `pytest` verde; Estado de `resultados.md`, `general.md` §2 y AGENTS.md;
+- [x] 8. Corrida completa desde 0 hasta el congelamiento.
+- [x] 9. Commit del congelamiento y corrida de test, una vez.
+- [x] 10. Cierre: `pytest` verde; Estado de `resultados.md`, `general.md` §2 y AGENTS.md;
       resumen para la verificación antes del PR.
