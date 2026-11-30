@@ -201,8 +201,9 @@ propuesta, del informe intermedio o del v2; en el póster van las que calcule el
   controles de solo actividad como referencia.
 - Figura B: de dónde viene la ganancia de la mezcla. Con historial, CF suma lo que LR no capta
   (0,287 → 0,366). En nuevos la mezcla es LR + SF por construcción.
-- Una línea con el resultado negativo: el filtro aprendido queda bajo el fijo sobre LR (−0,040
-  [−0,050; −0,030]).
+- Una línea sobre el filtro aprendido frente al fijo en LR: con la grilla extendida no hay
+  diferencia clara (+0,005 [−0,001; 0,011] en test, v3 final; el −0,040 del informe intermedio
+  era un artefacto de un λ en el borde de la grilla).
 - Si hay espacio, uno de estos:
   - análisis de parámetros (λ/τ);
   - ejemplo con el top-5 de un candidato antes y después del filtro, solo con columnas

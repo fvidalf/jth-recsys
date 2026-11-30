@@ -30,11 +30,15 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
    contenido por sobre la actividad.
 3. Escalera de filtros para cada modelo base: sin filtro, luego fijo, luego aprendido. El
    informe intermedio comparó LR + SA contra LR sin filtro y TF-IDF + SA contra TF-IDF + SF,
-   un error de presentación que rompía la lógica de las preguntas. LR + SA frente a LR + SF
-   (−0,040 [−0,050; −0,030]) se presenta como un resultado negativo claro.
+   un error de presentación que rompía la lógica de las preguntas. El −0,040 [−0,050; −0,030]
+   de LR + SA frente a LR + SF en el informe intermedio era un artefacto: el λ elegido quedó en
+   el borde de la grilla. Con la grilla extendida, LR + SA frente a LR + SF queda en +0,005
+   [−0,001; 0,011] en test (corrida final del v3, igual que en el punto de control), sin
+   diferencia clara. El texto explica por qué cambió.
 4. De dónde sale la ganancia del ensamble. No es una debilidad. En candidatos nuevos el
    ensamble es LR + SF por construcción, porque el score de CF es constante. En candidatos con
-   historial, CF agrega señal que LR no capta (0,287 → 0,366).
+   historial, CF agrega señal que LR no capta (en test del v3, 0,288 → 0,371 con la escalera
+   anidada; en el v2 era 0,287 → 0,366).
 5. TF-IDF sin `job_category` ni `expertise_area` en test, con la advertencia de que ese
    escalón mide cuánto aportan los campos, no si son contenido o recencia. Se recupera la
    advertencia sobre `job_category` como posible señal de recencia, que se recortó del cuerpo
@@ -42,7 +46,8 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
 6. CF limpio. El 0,119 del paper sale del código oficial, que nuestra réplica deja en 0,114.
    El CF limpio corrige dos cosas que empujan en sentidos opuestos: el catálogo completo baja
    el MRR y sumar las similitudes lo sube. El efecto neto es +0,005, y la coincidencia con el
-   paper es casual. Detalle en [`resultados.md`](resultados.md), §11.
+   paper es casual. La descomposición se hace en código, como escalera de un cambio por escalón,
+   y va como anexo. Detalle en [`resultados.md`](resultados.md), §11.
 7. Análisis de parámetros con la figura de [`resultados.md`](resultados.md), §9, indicando el
    período (P1 y P2) y si incluye filtro.
 8. Consultas con más de una oferta relevante. El evaluador oficial conserva el último proceso
@@ -68,15 +73,28 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
     - Fugas en la evaluación offline (para el hallazgo del catálogo del CF): Ji et al. 2023,
       Hidasi y Czapp 2023, Kaufman et al. 2012.
     - Recomendación de empleo reciente y cold-start: secciones B1 y B2 de la revisión.
-11. Toda corrida nueva de test se declara como segunda corrida, separada de los resultados
-    congelados de la Etapa 1.
+11. La corrida de test del v3 se declara como segunda corrida del proyecto, separada de los
+    resultados congelados de la Etapa 1. Se declara también que test se evaluó una vez sobre un
+    punto de control intermedio del v3 (2026-11-28), y que los cambios posteriores (escalera
+    anidada del ensamble, familias B y C, modelo secuencial, descomposición del CF) responden al
+    protocolo y al plan, no a esos números.
 
 12. La versión secuencial adapta GRU4Rec, que usa ids de ítem, a candidatos mayormente nuevos:
-    entrada y salida por contenido, con la pérdida de ranking original. Se dice explícitamente.
+    entrada y salida por contenido, entrenada en la dirección de la tarea (dado el candidato,
+    ordenar ofertas) con entropía cruzada sobre todas las ofertas con historial. Se dice
+    explícitamente.
     p-RNN (Hidasi et al. 2016) usa contenido solo en la entrada; Recformer (Li et al. 2023) es
     el antecedente de puntuar ítems nuevos por contenido. Los semantic IDs (TIGER, Rajput et
     al. 2023) se mencionan como alternativa descartada o trabajo futuro. Ver
     [`resultados.md`](resultados.md), §5.
+
+13. Boosting como trabajo futuro: un solo modelo no lineal sobre atributos crudos, siguiendo a
+    Volkovs et al. 2017, respondería si el diseño por piezas es necesario. Ver
+    [`resultados.md`](resultados.md), §7.
+14. Ensambles: se declara el mecanismo de cada uno y su grilla (paso 0,05). La escalera
+    anidada mide el aporte de cada componente; el sistema final se elige en P2 entre la mezcla
+    ponderada con pesos libres, la mezcla por historial, la mezcla aprendida y el último
+    escalón. Ver [`resultados.md`](resultados.md), §6.
 
 ## Por definir
 
