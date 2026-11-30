@@ -31,6 +31,12 @@ vez en test (`results/v3_test.csv`, `results/v3_test_ladders.csv`). Cifras princ
   limpio −0,004 → 0,119.
 - LR + SA frente a LR + SF en test: +0,005 [−0,001; +0,011].
 
+Este estado es el punto de control del póster. Pendiente para el paper (detalle en
+[`cierre_v3.md`](cierre_v3.md), "Siguiente paso"): puntaje del GRU como logit en vez de
+sigmoide (la tasa de su filtro quedó en el borde de la grilla), la misma ventana en los tres
+escalones de la escalera del perfil, una prueba del entrenamiento del GRU, y una corrida
+completa con congelamiento nuevo, que el paper declara.
+
 Cambios decididos el 2026-11-30, ya incorporados en las secciones de abajo:
 
 - Escalera del ensamble anidada, con β por escalón en pasos de 0,05 (§6). La del punto de

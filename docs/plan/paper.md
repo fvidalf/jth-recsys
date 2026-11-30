@@ -37,7 +37,8 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
    diferencia clara. El texto explica por qué cambió.
 4. De dónde sale la ganancia del ensamble. No es una debilidad. En candidatos nuevos el
    ensamble es LR + SF por construcción, porque el score de CF es constante. En candidatos con
-   historial, CF agrega señal que LR no capta (0,287 → 0,366).
+   historial, CF agrega señal que LR no capta (en test del v3, 0,288 → 0,371 con la escalera
+   anidada; en el v2 era 0,287 → 0,366).
 5. TF-IDF sin `job_category` ni `expertise_area` en test, con la advertencia de que ese
    escalón mide cuánto aportan los campos, no si son contenido o recencia. Se recupera la
    advertencia sobre `job_category` como posible señal de recencia, que se recortó del cuerpo

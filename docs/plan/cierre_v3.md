@@ -95,3 +95,34 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
 - [x] 9. Commit del congelamiento y corrida de test, una vez.
 - [x] 10. Cierre: `pytest` verde; Estado de `resultados.md`, `general.md` §2 y AGENTS.md;
       resumen para la verificación antes del PR.
+
+## Siguiente paso: para el paper final, no para el póster
+
+La verificación de la sesión driver-jth (2026-11-30) encontró problemas que no alcanzan a
+corregirse antes del póster. El estado de este archivo queda como punto de control para el
+póster: congelamiento `results/v3_frozen.json` y su evaluación de test. Para el paper:
+
+1. GRU: la sigmoide comprime el puntaje frente al filtro (temperaturas cercanas a 12) y la tasa
+   del filtro fijo queda en 10⁻⁴, el borde inferior de la grilla; el filtro aprendido también
+   queda en el borde (λ = 1/256). Corrección: usar el logit crudo, con un valor menor que todos
+   para las ofertas sin historial (el respaldo que ya preveía §5.2 de `resultados.md`).
+   Chequeo en validación con los modelos del caché, sin reentrenar: la tasa elegida pasa a ser
+   interior (0,011 a 0,017) y el GRU coseno/128 sube de 0,458 a 0,484 en P2, todavía bajo el
+   perfil (0,524), así que se espera que la regla siga eligiendo el perfil y que la escalera y
+   el sistema final no cambien.
+2. Escalera del perfil: usar la misma configuración (la del ensamble, ventana de 30 días) en
+   sus tres escalones. Hoy "Profile" usa 14 días y "Profile + fixed soft" 30, y el primer
+   escalón mezcla ventana y filtro.
+3. Una prueba sintética del entrenamiento del GRU: los procesos del día t se puntúan con el
+   estado anterior y el índice del objetivo dentro del conjunto es el correcto.
+4. Volver a correr el notebook completo desde 0, congelar de nuevo y evaluar test una vez. El
+   paper declara que el GRU y la escalera del perfil se corrigieron después de una evaluación
+   de test anterior, por razones de validación (filtro en el borde de la grilla, escalón con dos
+   cambios), junto con la del punto de control del 2026-11-28.
+5. Menores: el GRU coseno/64 y los de producto punto eligen la última época (20) en su grupo;
+   mencionarlo. Para el póster, la sesión del póster decide si pide figuras del resultado
+   principal y de las escaleras (irían en §9).
+
+Correcciones de texto ya hechas en el notebook sin volver a correrlo: referencias a §3.4,
+cantidad de configuraciones del perfil, dato de candidatos nuevos dentro de §4, y avisos de que
+las cifras del GRU y el primer escalón de la escalera del perfil son provisionales.
