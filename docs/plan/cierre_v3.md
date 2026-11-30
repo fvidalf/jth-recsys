@@ -45,9 +45,10 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
     TF-IDF se ajustan con el train de cada etapa. En el congelamiento se re-elige con toda la
     validación. Para test se reentrena con el train oficial y esas épocas, que ahí dan más
     pasos (se declara).
-  - Score: sigmoide del producto punto, 0 para ofertas sin historial. Si la sigmoide se satura
-    y produce empates masivos, se usa el logit crudo con un valor menor que todos para las
-    ofertas sin historial.
+  - Score: sigmoide del puntaje, 0 para ofertas sin historial. Al implementar: el puntaje
+    (producto punto o coseno por una temperatura aprendida) se elige en P1, porque con producto
+    punto la norma del estado actúa como popularidad (MRR 0,13 a 0,20 en P1 con filtro); las
+    entradas se normalizan en L2 después de la SVD, como el perfil.
   - CPU con semilla fija, algoritmos deterministas y número de hilos fijo. PyTorch se instala
     con `uv add torch` (ruedas con CUDA; no estaba en el ambiente del proyecto).
   - Semillas: 5 en P2 si el entrenamiento no es muy lento (si no, 3), para ver si la
@@ -83,11 +84,13 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
 - [x] 1. Merge de main y sacar `.plan.txt`.
 - [x] 2. Documentos: decisiones en `resultados.md`; `paper.md` ítem 3 y `poster.md` §6.5
       (−0.040 → +0.005, provisional hasta la corrida final).
-- [ ] 3. Mecánica de ensambles en `src/jth/` con pruebas sintéticas.
-- [ ] 4. Verificar que LR + SF → mezcla no cambie también la normalización de LR.
-- [ ] 5. GRU: módulo, `uv add torch`, pruebas, sección del notebook.
-- [ ] 6. Descomposición del CF (§11).
-- [ ] 7. Notebook: §5 rehecha, §7 congelamiento, §8 y §9 salidas.
+- [x] 3. Mecánica de ensambles en `src/jth/` con pruebas sintéticas.
+- [x] 4. Verificar que LR + SF → mezcla no cambie también la normalización de LR. Con la tasa
+      compartida los rangos son idénticos en el 100 % de las consultas de validación; el
+      notebook lo asegura con una aserción.
+- [x] 5. GRU: módulo, `uv add torch`, pruebas, sección del notebook.
+- [x] 6. Descomposición del CF (§11).
+- [x] 7. Notebook: §5 rehecha, §7 congelamiento, §8 y §9 salidas.
 - [ ] 8. Corrida completa desde 0 hasta el congelamiento.
 - [ ] 9. Commit del congelamiento y corrida de test, una vez.
 - [ ] 10. Cierre: `pytest` verde; Estado de `resultados.md`, `general.md` §2 y AGENTS.md;

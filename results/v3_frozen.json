@@ -1,0 +1,494 @@
+{
+  "decision": "Chosen on validation before running test. Not modified after seeing test. Second test run of the project; an intermediate checkpoint of notebook v3 (2026-11-28, commit 773077b) was evaluated once on test and is disclosed.",
+  "protocol": {
+    "selection": "MRR, then nDCG@10, then the first configuration in the declared order; whole validation for every family.",
+    "P1": "2098 queries to 2023-12-13",
+    "P2": "2110 queries from 2023-12-14",
+    "shared_filter_rate": 0.00316227766,
+    "stage2_component": "Profile",
+    "stage2_for_ensemble": {
+      "model": "profile",
+      "config": {
+        "kind": "mean",
+        "recency": "window",
+        "w": 30
+      }
+    },
+    "stage2_rule": "higher P2 MRR with the fixed soft filter; the profile if the paired interval contains zero",
+    "ensemble_grids": "weights on steps of 0.05; nested beta in {0, 0.05, ..., 1}; FWLS C in {0.01, 0.1, 1, 10}",
+    "final_system": "Weighted blend, free weights + fixed soft (A)",
+    "final_system_rule": "highest P2 MRR, then nDCG@10, among A, B, C and the last nested step, each chosen on P1",
+    "bootstrap": "7-day blocks, 2000 resamples, seed 42",
+    "to_test_rule": "base models whose best filtered P2 MRR reaches LR without filter",
+    "configurations_tried": 7445
+  },
+  "systems": {
+    "Random (official)": {
+      "kind": "official",
+      "name": "Random (official)",
+      "config": {}
+    },
+    "Most Popular (official)": {
+      "kind": "official",
+      "name": "Most Popular (official)",
+      "config": {}
+    },
+    "Recency (official)": {
+      "kind": "official",
+      "name": "Recency (official)",
+      "config": {}
+    },
+    "CF + recency (official, transductive catalog)": {
+      "kind": "official",
+      "name": "CF + recency (official, transductive catalog)",
+      "config": {}
+    },
+    "LR (official)": {
+      "kind": "official",
+      "name": "LR (official)",
+      "config": {}
+    },
+    "CF clean": {
+      "kind": "base",
+      "base": "CF clean",
+      "filter": "none",
+      "config": {}
+    },
+    "TF-IDF": {
+      "kind": "base",
+      "base": "TF-IDF",
+      "filter": "none",
+      "config": {}
+    },
+    "LR + fixed soft": {
+      "kind": "base",
+      "base": "LR",
+      "filter": "fixed",
+      "config": {
+        "rate": 0.00316227766
+      }
+    },
+    "LR + learned soft": {
+      "kind": "base",
+      "base": "LR",
+      "filter": "learned",
+      "config": {
+        "H": 7,
+        "lambda": 0.03125
+      }
+    },
+    "TF-IDF + fixed soft": {
+      "kind": "base",
+      "base": "TF-IDF",
+      "filter": "fixed",
+      "config": {
+        "rate": 0.1
+      }
+    },
+    "TF-IDF + learned soft": {
+      "kind": "base",
+      "base": "TF-IDF",
+      "filter": "learned",
+      "config": {
+        "H": 7,
+        "lambda": 1.0
+      }
+    },
+    "Activity only (fixed)": {
+      "kind": "activity",
+      "filter": "fixed",
+      "config": {}
+    },
+    "Activity only (learned)": {
+      "kind": "activity",
+      "filter": "learned",
+      "config": {
+        "H": 7
+      }
+    },
+    "TF-IDF w/o category & area + fixed soft": {
+      "kind": "base",
+      "base": "TF-IDF w/o category & area",
+      "filter": "fixed",
+      "config": {
+        "rate": 0.1
+      }
+    },
+    "TF-IDF w/o category & area + learned soft": {
+      "kind": "base",
+      "base": "TF-IDF w/o category & area",
+      "filter": "learned",
+      "config": {
+        "H": 7,
+        "lambda": 1.0
+      }
+    },
+    "Profile": {
+      "kind": "profile",
+      "profile": {
+        "kind": "mean",
+        "recency": "window",
+        "w": 14
+      },
+      "filter": "none",
+      "config": {}
+    },
+    "Profile + fixed soft": {
+      "kind": "profile",
+      "profile": {
+        "kind": "mean",
+        "recency": "window",
+        "w": 30
+      },
+      "filter": "fixed",
+      "config": {
+        "rate": 0.03571428571428571
+      }
+    },
+    "Profile + learned soft": {
+      "kind": "profile",
+      "profile": {
+        "kind": "mean",
+        "recency": "window",
+        "w": 30
+      },
+      "filter": "learned",
+      "config": {
+        "H": 30,
+        "lambda": 0.5
+      }
+    },
+    "Clean RRF + fixed soft": {
+      "kind": "rrf",
+      "config": {
+        "alpha_LR": 0.5,
+        "gate": true,
+        "rate": 0.00316227766
+      }
+    },
+    "GRU": {
+      "kind": "gru",
+      "gru": {
+        "score": "cos",
+        "hidden": 128,
+        "epochs": 6,
+        "seed": 42
+      },
+      "filter": "none",
+      "config": {}
+    },
+    "GRU + fixed soft": {
+      "kind": "gru",
+      "gru": {
+        "score": "cos",
+        "hidden": 128,
+        "epochs": 6,
+        "seed": 42
+      },
+      "filter": "fixed",
+      "config": {
+        "rate": 0.0001
+      }
+    },
+    "GRU + learned soft": {
+      "kind": "gru",
+      "gru": {
+        "score": "cos",
+        "hidden": 128,
+        "epochs": 6,
+        "seed": 42
+      },
+      "filter": "learned",
+      "config": {
+        "H": 30,
+        "lambda": 0.00390625
+      }
+    },
+    "CF overwrite, official catalog": {
+      "kind": "cf_variant",
+      "variant": "overwrite_official",
+      "config": {}
+    },
+    "CF sum, official catalog": {
+      "kind": "cf_variant",
+      "variant": "sum_official",
+      "config": {}
+    },
+    "Nested blend LR + CF + fixed soft": {
+      "kind": "blend",
+      "k": 2,
+      "stage2": null,
+      "config": {
+        "betas": [
+          0.15
+        ],
+        "weights": [
+          0.85,
+          0.15
+        ],
+        "rate": 0.00316227766
+      }
+    },
+    "Nested blend LR + CF + TF-IDF + fixed soft": {
+      "kind": "blend",
+      "k": 3,
+      "stage2": null,
+      "config": {
+        "betas": [
+          0.15,
+          0.15
+        ],
+        "weights": [
+          0.7225,
+          0.1275,
+          0.15
+        ],
+        "rate": 0.00316227766
+      }
+    },
+    "Nested blend LR + CF + TF-IDF + profile + fixed soft": {
+      "kind": "blend",
+      "k": 4,
+      "stage2": {
+        "model": "profile",
+        "config": {
+          "kind": "mean",
+          "recency": "window",
+          "w": 30
+        }
+      },
+      "config": {
+        "betas": [
+          0.15,
+          0.15,
+          0.2
+        ],
+        "weights": [
+          0.578,
+          0.102,
+          0.12,
+          0.2
+        ],
+        "rate": 0.00316227766
+      }
+    },
+    "Weighted blend, free weights + fixed soft (A)": {
+      "kind": "blend",
+      "k": 4,
+      "stage2": {
+        "model": "profile",
+        "config": {
+          "kind": "mean",
+          "recency": "window",
+          "w": 30
+        }
+      },
+      "config": {
+        "weights": [
+          0.7,
+          0.1,
+          0.05,
+          0.15
+        ],
+        "rate": 0.00316227766
+      }
+    },
+    "Blend by history bin + fixed soft (B)": {
+      "kind": "bins",
+      "stage2": {
+        "model": "profile",
+        "config": {
+          "kind": "mean",
+          "recency": "window",
+          "w": 30
+        }
+      },
+      "config": {
+        "weights_by_bin": {
+          "0": [
+            0.35,
+            0.45,
+            0.05,
+            0.15
+          ],
+          "1": [
+            0.7,
+            0.1,
+            0.05,
+            0.15
+          ],
+          "2": [
+            0.55,
+            0.15,
+            0.05,
+            0.25
+          ]
+        },
+        "rate": 0.00316227766
+      }
+    },
+    "Learned blend, FWLS (C)": {
+      "kind": "fwls",
+      "stage2": {
+        "model": "profile",
+        "config": {
+          "kind": "mean",
+          "recency": "window",
+          "w": 30
+        }
+      },
+      "config": {
+        "C": 0.01,
+        "weights": [
+          2.5559386780336397,
+          0.4634599996976614,
+          0.1577798487076296,
+          0.9237871714335528,
+          0.9237871714335528,
+          0.3089188654770111,
+          3.3709675493695137,
+          -0.3353663182766569,
+          -0.6253010729110713,
+          3.411330606138715,
+          -0.2627954141874301,
+          -0.09316973510509628,
+          4.93231457120308,
+          1.2892539860727736,
+          1.1080145297675374
+        ]
+      }
+    }
+  },
+  "ladders": {
+    "LR: filter ladder": [
+      "LR (official)",
+      "LR + fixed soft",
+      "LR + learned soft"
+    ],
+    "TF-IDF: filter ladder": [
+      "TF-IDF",
+      "TF-IDF + fixed soft",
+      "TF-IDF + learned soft"
+    ],
+    "TF-IDF ladder (fixed soft)": [
+      "Activity only (fixed)",
+      "TF-IDF w/o category & area + fixed soft",
+      "TF-IDF + fixed soft"
+    ],
+    "TF-IDF ladder (learned soft)": [
+      "Activity only (learned)",
+      "TF-IDF w/o category & area + learned soft",
+      "TF-IDF + learned soft"
+    ],
+    "Profile: filter ladder": [
+      "Profile",
+      "Profile + fixed soft",
+      "Profile + learned soft"
+    ],
+    "GRU: filter ladder": [
+      "GRU",
+      "GRU + fixed soft",
+      "GRU + learned soft"
+    ],
+    "Stage 2: GRU against the profile": [
+      "Profile + fixed soft",
+      "GRU + fixed soft"
+    ],
+    "Clean CF decomposition": [
+      "CF + recency (official, transductive catalog)",
+      "CF overwrite, official catalog",
+      "CF sum, official catalog",
+      "CF clean"
+    ],
+    "Ensemble ladder (nested)": [
+      "LR + fixed soft",
+      "Nested blend LR + CF + fixed soft",
+      "Nested blend LR + CF + TF-IDF + fixed soft",
+      "Nested blend LR + CF + TF-IDF + profile + fixed soft"
+    ],
+    "Clean RRF vs the LR + CF step": [
+      "Clean RRF + fixed soft",
+      "Nested blend LR + CF + fixed soft"
+    ],
+    "Final system against the last nested step": [
+      "Nested blend LR + CF + TF-IDF + profile + fixed soft",
+      "Weighted blend, free weights + fixed soft (A)"
+    ]
+  },
+  "validation_mrr": {
+    "Random (official)": 0.0009943342246982415,
+    "Most Popular (official)": 0.004972857269100007,
+    "Recency (official)": 0.04929825288448244,
+    "CF + recency (official, transductive catalog)": 0.1160427661361275,
+    "LR (official)": 0.31619691899807745,
+    "CF clean": 0.1261451075433638,
+    "TF-IDF": 0.060950319454527974,
+    "LR + fixed soft": 0.3861901919338108,
+    "LR + learned soft": 0.40384937863108605,
+    "TF-IDF + fixed soft": 0.4494217438315164,
+    "TF-IDF + learned soft": 0.46210144515833473,
+    "Activity only (fixed)": 0.08258218891435352,
+    "Activity only (learned)": 0.16914316345157457,
+    "TF-IDF w/o category & area + fixed soft": 0.3708474578208847,
+    "TF-IDF w/o category & area + learned soft": 0.39215306615869006,
+    "Profile": 0.5031064555257808,
+    "Profile + fixed soft": 0.5286863302464692,
+    "Profile + learned soft": 0.5329726070615277,
+    "Clean RRF + fixed soft": 0.37560017777353955,
+    "GRU": 0.1193261394875397,
+    "GRU + fixed soft": 0.4642091188037597,
+    "GRU + learned soft": 0.43926688485202725,
+    "CF overwrite, official catalog": 0.12531914719746437,
+    "CF sum, official catalog": 0.12788766063696333,
+    "Nested blend LR + CF + fixed soft": 0.42444027137567497,
+    "Nested blend LR + CF + TF-IDF + fixed soft": 0.47660971850381606,
+    "Nested blend LR + CF + TF-IDF + profile + fixed soft": 0.5491158470313275,
+    "Weighted blend, free weights + fixed soft (A)": 0.5521583639899899,
+    "Blend by history bin + fixed soft (B)": 0.5544313986287511,
+    "Learned blend, FWLS (C)": 0.513360095146815
+  },
+  "provenance": {
+    "data_sha256": {
+      "data/raw/candidates.csv": "4328ceb1678757ce19b62105e97cca70759f38c332bef13cf9746badbbf3f692",
+      "data/raw/jobs.csv": "5bcd9e4379e558b98418e2242d321757612a96887b934e0d3ece6eb4a9952628",
+      "data/raw/history.csv": "0348bb0017156a91fe40fdd4346846982587940a0796dae3941da55312ade2a3"
+    },
+    "official_code_sha256": {
+      "external/JTH/code/utils/binary_splitter.py": "62b44069fbd3ec09ddb3c490b3cd3a25f96f3640cf368126ec13d4c880e05bd3",
+      "external/JTH/code/utils/evaluator.py": "4f7f5a1fa1e823422ffc9acafd439bff9be2b85cf2ce41773277b4d44f59d393",
+      "external/JTH/code/baselines/feature_classifier_baseline.py": "a166192b428ff7adea2227ff22aad068c43cd0a9ae847d925bea91bfe713f9f1",
+      "external/JTH/code/baselines/hybrid_recency_cf_baseline.py": "500a93e99de7919f6d702467f123da94d65b32e621918b939d307506ea2ce6cd",
+      "external/JTH/code/baselines/past_temporal_baseline.py": "ce86fe4e41292dfdacfa56bb20b4f71343395339159cceedf3ac918eb226526d",
+      "external/JTH/code/baselines/random_baseline.py": "fdc854d7f56a0c90d23987e2524c09e0f9337e926e9abb78389fcc24968c2d9c",
+      "external/JTH/code/baselines/online_popularity_baseline.py": "0cd4e3431f881cdf4b7f6148cf9df60ed132174956db45ae1025914b2314ccbc"
+    },
+    "own_code_sha256": {
+      "src/jth/__init__.py": "88ae70efc5357a20d0687f621b8da49bfb9f37a77224dec52e53f9a2ce3047f0",
+      "src/jth/activity.py": "acb4ca369850de59b3a1e700a82927f2d12fde6e0b0bab0293ba430caee3edf1",
+      "src/jth/activity_filters.py": "cdc668d1c6a122f8efa81f1abfe290dd77b2648e0b0aca76fb43fc4c0ff2a4da",
+      "src/jth/activity_model.py": "6ad05ab7063863b9b40de6b49818edc4e747d05fba2e678cbcb8ec454fe87b29",
+      "src/jth/clean_cf.py": "0989485c1e03ca58bccb762d06eaca61c98e68667e17c50efd1f40c3aa235705",
+      "src/jth/context.py": "70095ed02cc13dffcb899a9682a147c880702946c309b8eb1394d33d033a28dd",
+      "src/jth/data.py": "3fd6ae711784acc202f30f4ff0e0cfc80107a7a71e69c870be78185bac023d09",
+      "src/jth/ensemble.py": "f46b2537a3bd8c4a6e62f8ae34777d9d50bd2764a73d805c81fd891f8453c248",
+      "src/jth/evaluation.py": "521eec7170c8c90acf69669091f7803be910ccfaf2954a209ca2eb927f8e9ef9",
+      "src/jth/features.py": "b4392e4a33781d0dde16335d414846749eb1026f72f26dd4b2523aed01987c3c",
+      "src/jth/fusion.py": "e9e04946b01469ef94b3fdb95be8496943a943bd977802eed0f14aa7d5e2a2d3",
+      "src/jth/grid.py": "8189f5d7aa0904eda42babd1452057cb717386dfe551fe1a2afc54ab85e7418e",
+      "src/jth/models.py": "7400ea11850c2e5845c8e1a651efb40b2ab1057a0409bf10a73c0c0664c3ef2d",
+      "src/jth/pipeline.py": "ef260e38869207620bd767cad7cd6bcb94baf13ea5de0bf83d6581ee075d2580",
+      "src/jth/profile.py": "16c22c513ddbb783c41231a3cd3e6ef5b18bbbf4e3a6c16aa61f37f34d461d41",
+      "src/jth/ranking.py": "cd37fe4f39a7e1d9b705cbf883ff6f313086e2ada6f10f877cdd1ee343e8d6ee",
+      "src/jth/sequential.py": "661b7fb3929c589359ef8315159d74dbbd781eacd17fd989c14410858890ecfa",
+      "src/jth/systems.py": "8521ad479850059bc9b35659391074ef9e732b4ee33e238b6c9c60e31a9e5f81",
+      "src/jth/uncertainty.py": "ecf27de82366ec3e54df5046eda9ca57a5981ade8ea3291c369d325e05c15791",
+      "scripts/run_references.py": "470c4b672f11c33c36885e945e46abbab9b88035ca44b0144178befc5293d30d"
+    },
+    "versions": {
+      "python": "3.12.11",
+      "numpy": "2.5.3",
+      "pandas": "3.0.6",
+      "sklearn": "1.9.1"
+    }
+  }
+}

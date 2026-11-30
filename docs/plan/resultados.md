@@ -237,11 +237,20 @@ esa idea con una GRU sobre vectores TF-IDF, en vez de un modelo de lenguaje.
   evaluación los pesos quedan fijos y los estados se actualizan con exactamente los mismos
   eventos que ve el perfil, así que GRU frente a perfil cambia solo el agregador. El perfil
   elegido usa 30 días y el GRU toda la historia, y esa diferencia se dice explícitamente.
-- Score: sigmoide del producto punto, 0 para ofertas sin historial, como el perfil. Si la
-  sigmoide se satura y produce empates masivos, se usa el logit crudo con un valor menor que
-  todos para las ofertas sin historial.
-- Para P1 y P2 se entrena con el entrenamiento reducido. En P1 se ajustan solo el tamaño del
-  estado (64 o 128) y las épocas, con parada temprana por MRR en P1 (máximo 20). Fijos: Adam
+- Score: sigmoide del puntaje, 0 para ofertas sin historial, como el perfil. Si la sigmoide se
+  satura y produce empates masivos, se usa el logit crudo con un valor menor que todos para las
+  ofertas sin historial (en desarrollo no hubo saturación).
+- Ajustes del 2026-11-30, al implementar. Con producto punto, el GRU quedó en un MRR de 0,13 a
+  0,20 en P1 con filtro fijo: la norma del estado de una oferta funciona como un puntaje por
+  oferta, parecido a la popularidad. Por eso el puntaje (producto punto o coseno por una
+  temperatura aprendida, la normalización que usa el perfil) se elige en P1 junto con el resto.
+  Las entradas se normalizan en L2 después de la SVD, como los vectores del perfil. En
+  desarrollo, incluso un agregador promedio con la proyección entrenada empeoró frente a la
+  misma suma sin entrenar (0,408 → 0,379 en P1 con filtro fijo): entrenar la representación con
+  el período de entrenamiento no se transfiere a validación, lo que es coherente con el cambio
+  de cobertura de atributos entre períodos (§1).
+- Para P1 y P2 se entrena con el entrenamiento reducido. En P1 se ajustan solo el puntaje, el
+  tamaño del estado (64 o 128) y las épocas, con parada temprana por MRR en P1 (máximo 20). Fijos: Adam
   con tasa 0,001 y la descomposición a 64 dimensiones, ajustada con el entrenamiento de cada
   etapa. Para el congelamiento se re-elige con toda la validación. Para test se reentrena con
   el entrenamiento oficial y las mismas épocas, que ahí dan más pasos de optimización.
