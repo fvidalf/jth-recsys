@@ -5,7 +5,7 @@ planes específicos, uno por parte:
 
 | Parte | Documento | Estado |
 |---|---|---|
-| Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Definido |
+| Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Definido; cierre en curso ([`cierre_v3.md`](cierre_v3.md)) |
 | Póster | [`poster.md`](poster.md) | Definido; se actualiza con los resultados del v3 |
 | Paper | [`paper.md`](paper.md) | Pendiente, con insumos ya decididos |
 
@@ -40,18 +40,14 @@ mezcla ponderada con filtro suave fijo alcanza un MRR de 0,358, frente a 0,286 d
 diferencia de +0,072 [0,061; 0,084]. TF-IDF con filtro suave aprendido alcanza 0,357 y es el
 mejor en candidatos nuevos. Todo esto vive en el notebook v2.
 
-El notebook v3 (`scripts/02_resultados_finales_v3.ipynb`) está construido y ejecutado de
-punta a punta. Incluye las correcciones del feedback (bloques 1 y 2 de
-[`resultados.md`](resultados.md)) y el perfil dinámico de la oferta de la Etapa 2 (bloque 3).
-Se congeló en `results/v3_frozen.json` antes de tocar test y la segunda corrida de test se
-ejecutó una sola vez (`results/v3_test.csv`). La mezcla de LR, CF y el perfil dinámico con el
-filtro compartido alcanza un MRR de 0,453, frente a 0,286 de LR, con una diferencia de +0,167
-[0,140; 0,194] (+0,177 en candidatos con historial y +0,160 en nuevos). El perfil dinámico
-solo es el mejor modelo individual (0,441 con filtro suave fijo).
-
-Quedan sin construir el modelo secuencial (§5), el boosting (§7) y la descomposición del CF
-limpio en código (§11). Ninguno empieza sin que el equipo lo confirme, y cualquiera que entre
-al paper como resultado de test necesitaría un nuevo congelamiento y una tercera corrida.
+El notebook v3 (`scripts/02_resultados_finales_v3.ipynb`) tuvo un punto de control el
+2026-11-28: correcciones del feedback, perfil dinámico de la oferta, congelamiento y una
+evaluación de test (la mezcla de LR, CF y el perfil llegó a 0,453 frente a 0,286 de LR). El
+2026-11-30 se decidió llevarlo a su versión final: escalera anidada del ensamble, sistema final
+elegido entre familias de mezcla con los cuatro componentes, modelo secuencial y
+descomposición del CF limpio, con un congelamiento nuevo y el notebook corrido completo desde 0.
+El boosting quedó fuera, como trabajo futuro. Las decisiones están en
+[`resultados.md`](resultados.md) y la lista de trabajo en [`cierre_v3.md`](cierre_v3.md).
 
 ## 3. Versiones de los archivos
 

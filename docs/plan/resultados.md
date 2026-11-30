@@ -4,12 +4,29 @@ Parte del [plan general](general.md). Describe qué se construye en el notebook 
 y con qué decisiones de diseño. Las secciones siguen el orden del notebook. Donde una
 decisión es una opción por defecto que todavía se puede ajustar, se indica.
 
-## Estado (2026-11-28)
+## Estado (2026-11-30)
 
-Bloques 1 a 3 hechos en `scripts/02_resultados_finales_v3.ipynb`, congelados en
-`results/v3_frozen.json` y evaluados una vez en test. El modelo secuencial (§5), el boosting
-(§7) y la descomposición del CF en código (§11) no se construyeron y esperan confirmación del
-equipo. Decisiones que se tomaron al implementar y que el plan no fijaba:
+El 2026-11-28 quedó un punto de control: bloques 1 a 3 en
+`scripts/02_resultados_finales_v3.ipynb`, congelados y evaluados una vez en test (commit
+`773077b`). El 2026-11-30 se decidió llevar el v3 a su versión final corrigiendo lo que estaba
+mal y corriéndolo completo desde 0, con un congelamiento nuevo y una sola corrida de test al
+final. El paper declara que test se evaluó en el punto de control intermedio y que los cambios
+posteriores responden al protocolo y a este plan, no a esos números. El plan de aplicación de
+esa sesión, con su lista de trabajo, está en [`cierre_v3.md`](cierre_v3.md).
+
+Cambios decididos el 2026-11-30, ya incorporados en las secciones de abajo:
+
+- Escalera del ensamble anidada, con β por escalón en pasos de 0,05 (§6). La del punto de
+  control rebalanceaba todos los pesos en cada escalón con pasos de 0,25, y su último escalón
+  sacaba TF-IDF y agregaba el perfil a la vez.
+- Sistema final elegido en P2 entre familias con los cuatro componentes: mezcla ponderada con
+  pesos libres, mezcla por historial y mezcla aprendida (§6). Se revierte la decisión de no
+  volver a correr las familias del v2.
+- Modelo secuencial con entrenamiento en la dirección de la tarea y entropía cruzada (§5).
+- Boosting fuera, como trabajo futuro (§7).
+- Descomposición del CF limpio en código (§11).
+
+Decisiones que se tomaron al implementar el punto de control y que el plan no fijaba:
 
 - **Grilla de λ del filtro aprendido**: potencias de dos de 1/256 a 16, más 0 e ∞. Con la
   primera extensión (1/16 a 16) el óptimo de LR quedó en el borde inferior, y se extendió de
@@ -18,11 +35,14 @@ equipo. Decisiones que se tomaron al implementar y que el plan no fijaba:
   versión filtrada alcanza en P2 el MRR de LR sin filtro. Pasan LR y TF-IDF. Las variantes de
   campos distintas de "sin `job_category` ni `expertise_area`" quedan en el anexo de validación.
 - **Familias del v2** (fusión de rangos original, mezcla por historial, mezcla aprendida): no
-  se vuelven a correr. El v3 muestra sus resultados de test tal como quedaron (`v2_test.csv`).
+  se volvían a correr. Revertida el 2026-11-30: la mezcla por historial y la aprendida se
+  corren con los cuatro componentes (§6). El v3 sigue mostrando los resultados de test del v2
+  tal como quedaron (`v2_test.csv`).
 - **RRF limpio**: la grilla incluye la compuerta (LR solo para candidatos nuevos), como en el
   v2, además de α. Ambos se eligen en P1.
-- **Escalera del ensamble**: cada escalón busca en todo el símplex (se permiten pesos cero). El
-  escalón "LR + suave fijo" conserva la fórmula de LR (log p); las mezclas usan min-max.
+- **Escalera del ensamble**: cada escalón buscaba en todo el símplex (se permiten pesos cero).
+  Reemplazada el 2026-11-30 por la escalera anidada (§6). El escalón "LR + suave fijo"
+  conserva la fórmula de LR (log p); las mezclas usan min-max.
 - **Perfil dinámico**: el máximo se pondera por el peso de recencia de cada proceso (ventana o
   decaimiento). La configuración que entra al ensamble se elige con el filtro suave fijo, que
   es el que el ensamble aplica después de combinar. Resultó promedio con ventana de 30 días.
@@ -41,8 +61,8 @@ equipo. Decisiones que se tomaron al implementar y que el plan no fijaba:
   TF-IDF de `scripts/tfidf_campos.py`.
 - Memoria disponible: el v2 evalúa por bloques porque había cerca de 3 GB libres. No se
   construyen matrices completas de consultas por ofertas sin necesidad.
-- Dependencias nuevas solo cuando se usan, con `uv add`: PyTorch para el modelo secuencial y,
-  si se llega al boosting, XGBoost.
+- Dependencias nuevas solo cuando se usan, con `uv add`: PyTorch para el modelo secuencial. El
+  boosting quedó fuera (§7), así que no se agrega XGBoost.
 - Los resultados congelados de la Etapa 1 (`results/v2_frozen.json`, `results/v2_test.csv`)
   no se modifican. El v3 los muestra como registro y construye sus propios finalistas.
 
@@ -198,14 +218,37 @@ esa idea con una GRU sobre vectores TF-IDF, en vez de un modelo de lenguaje.
 - Salida: el score es el producto punto entre el estado de la GRU y el vector del candidato
   que se puntúa, proyectado con la misma proyección de la entrada (pesos compartidos). Así el
   modelo puede puntuar candidatos que nunca vio.
-- Pérdida: la de ranking de GRU4Rec (BPR o TOP1, o sus versiones -max de
-  `hidasi_recurrent_2018`), con los demás candidatos del batch como negativos. No se usa
+- Dirección del entrenamiento (decidido el 2026-11-30). GRU4Rec aprende a elegir al siguiente
+  ítem de una sesión entre otros ítems, que aquí sería oferta → candidato. La tarea es la
+  inversa (c2j), así que se entrena en su dirección: para cada proceso (c, j, t), el estado de
+  j antes de t debe puntuar más alto con c que los estados de todas las demás ofertas creadas
+  hasta t y con historial antes de t, el mismo conjunto que puntúa la evaluación. No se
+  muestrean negativos: son a lo más 4.116 ofertas, y los de un batch del día serían unos 12.
+  El flujo de eventos se recorre día a día, con retropropagación truncada cada 30 días.
+- Pérdida: entropía cruzada sobre ese conjunto completo. Reemplaza a BPR o TOP1 con negativos
+  del batch (`hidasi_recurrent_2018`), que son aproximaciones muestreadas de lo mismo. No se usa
   regresión sobre el vector del siguiente candidato: con error cuadrático lo óptimo es el
   promedio condicional, y el modelo se reduciría a un perfil promedio ponderado.
-- La representación de la oferta en el día t usa solo sus candidatos anteriores a t.
-- Para P1 y P2 se entrena con el entrenamiento reducido. Para test se reentrena con el
-  entrenamiento oficial. Los hiperparámetros parten de los del paper de GRU4Rec y solo se
-  ajusta lo mínimo en P1.
+- Un paso por (oferta, día), con el promedio de los vectores de los candidatos de ese día: los
+  datos solo traen la fecha y el orden dentro del día es el del archivo. Los procesos del día t
+  se puntúan con el estado anterior y el paso del día t se aplica después. Se pierden la
+  cantidad de candidatos del día y el tiempo entre pasos, y se declara como limitación.
+- La representación de la oferta en el día t usa solo sus candidatos anteriores a t. En
+  evaluación los pesos quedan fijos y los estados se actualizan con exactamente los mismos
+  eventos que ve el perfil, así que GRU frente a perfil cambia solo el agregador. El perfil
+  elegido usa 30 días y el GRU toda la historia, y esa diferencia se dice explícitamente.
+- Score: sigmoide del producto punto, 0 para ofertas sin historial, como el perfil. Si la
+  sigmoide se satura y produce empates masivos, se usa el logit crudo con un valor menor que
+  todos para las ofertas sin historial.
+- Para P1 y P2 se entrena con el entrenamiento reducido. En P1 se ajustan solo el tamaño del
+  estado (64 o 128) y las épocas, con parada temprana por MRR en P1 (máximo 20). Fijos: Adam
+  con tasa 0,001 y la descomposición a 64 dimensiones, ajustada con el entrenamiento de cada
+  etapa. Para el congelamiento se re-elige con toda la validación. Para test se reentrena con
+  el entrenamiento oficial y las mismas épocas, que ahí dan más pasos de optimización.
+- CPU, con semilla fija, algoritmos deterministas y número de hilos fijo, para que el notebook
+  sea reproducible. El GRU se corre con 5 semillas en P2 (3 si es muy lento) para ver si su
+  diferencia con el perfil supera la variación entre semillas. La selección y el congelamiento
+  usan la semilla 42.
 - Ofertas sin historial y atributos sensibles: igual que en el perfil.
 
 ### 5.3 Comparación
@@ -214,8 +257,12 @@ Se compara directamente contra el perfil con decaimiento, que ya pondera por ord
 aprender nada, y contra el perfil por máximo. Responde si aprender el orden aporta por sobre
 una agregación simple. Con tan pocos datos es posible que no lo haga, y eso también es un
 resultado: Ludewig y Jannach (`ludewig_evaluation_2018`) reportan que métodos simples, como
-los vecinos cercanos, suelen igualar a GRU4Rec. El mejor modelo de la Etapa 2 entra al
-ensamble.
+los vecinos cercanos, suelen igualar a GRU4Rec. Se reporta con las mismas divisiones que el
+perfil: candidatos con historial y nuevos, y ofertas con y sin historial.
+
+Regla para el ensamble, fijada antes de mirar P2: entra el componente de la Etapa 2 con mayor
+MRR en P2 con el filtro suave fijo. Si la diferencia con el perfil cae dentro del intervalo,
+entra el perfil, por ser más simple.
 
 Se descartan los semantic IDs (TIGER, `rajput_recommender_2023`). Resuelven el cold-start
 con códigos derivados del contenido, pero requieren un cuantizador y un modelo generativo, y
@@ -224,27 +271,81 @@ más grandes que este. Quedan como trabajo relacionado o futuro.
 
 ## 6. Ensambles
 
-- Se mantienen las familias del v2 como registro: fusión de rangos original, mezcla
-  ponderada, mezcla por historial y mezcla aprendida.
+Componentes: LR, CF limpio, TF-IDF y el componente de la Etapa 2 (§5). Salvo la mezcla
+aprendida, todas las mezclas normalizan los scores por consulta a [ε, 1] (min-max), los suman
+con pesos que suman 1 y aplican el filtro compartido después de combinar. Sin compuerta: un
+componente sin señal es una fila constante y no cambia el orden. CF no tiene señal en
+candidatos nuevos y la Etapa 2 no la tiene en ofertas sin historial. Los pesos se buscan en
+grillas de paso 0,05, que contienen a la grilla de 0,25 del v2 y del punto de control. El
+notebook y el paper declaran cada mecanismo y su grilla.
+
+- Filtro compartido. Todos los sistemas basados en LR usan los mismos parámetros de filtro,
+  los que se elijan en P1 para LR + SF con la grilla extendida. Así las diferencias entre ellos
+  miden solo la forma de combinar.
 - RRF limpio. La comparación del v2 entre RRF + SF y LR + SF cambiaba tres cosas a la vez:
   el método, los parámetros del filtro (τ 30, λ 0,5 frente a τ 90, λ 0,25) y la versión del CF
   (oficial, con la fuga del catálogo). Además, el α de RRF se eligió con toda la validación y
   el de la mezcla en P1. El RRF limpio usa CF limpio, el filtro compartido y α elegido en P1.
-- Filtro compartido. Todos los sistemas basados en LR usan los mismos parámetros de filtro,
-  los que se elijan en P1 para LR + SF con la grilla extendida (opción por defecto). Así las
-  diferencias entre ellos miden solo la forma de combinar.
-- Escalera del ensamble, un componente por escalón: LR + SF → + CF (mezcla ponderada) → +
-  TF-IDF → + Etapa 2. Es la misma mezcla ponderada de scores normalizados, extendida a cuatro
-  componentes, con pesos en una grilla de pasos de 0,25 elegida en P1 y el filtro compartido
-  aplicado después de combinar.
-- Sin compuerta. Un componente sin señal da cero y no aporta a la mezcla. CF da cero en
-  candidatos nuevos y el perfil da cero en ofertas sin historial.
-- Cada escalón se reporta separado por candidatos con historial y nuevos. En la Etapa 1, toda
-  la ganancia de la mezcla sobre LR + SF vino de los candidatos con historial (0,287 → 0,366,
-  +0,079, que ponderado por el 38 % da el +0,030 global), porque en nuevos el ensamble es LR +
-  SF por construcción. TF-IDF y la Etapa 2 apuntan a los nuevos.
+  Queda con LR + CF, como referencia de otra forma de combinar, y se compara contra el escalón
+  de LR + CF. No se extiende a cuatro listas: combina posiciones, y las ofertas sin señal de
+  un componente quedan en un orden arbitrario que RRF lee como señal.
 
-## 7. Boosting (objetivo secundario)
+Los ensambles cumplen dos papeles separados (decidido el 2026-11-30).
+
+### 6.1 Escalera anidada: el aporte de cada componente
+
+Cada escalón toma el sistema anterior con sus proporciones internas fijas y lo mezcla con un
+solo componente nuevo:
+
+`escalón_k = (1 − β_k)·escalón_{k−1} + β_k·componente_k`
+
+con β_k elegido en P1 en {0; 0,05; …; 1}, de forma secuencial. Orden: LR + SF → + CF → +
+TF-IDF → + Etapa 2. Cada escalón responde una sola pregunta: dado el sistema anterior, ¿sirve
+agregar este componente? Si no sirve, β = 0 y el escalón iguala al anterior. Un componente
+incluido no puede desaparecer en escalones posteriores. La escalera no responde si un
+componente anterior se vuelve redundante con uno posterior.
+
+Cada escalón se reporta separado por candidatos con historial y nuevos. En la Etapa 1, toda la
+ganancia de la mezcla sobre LR + SF vino de los candidatos con historial (0,287 → 0,366,
++0,079, que ponderado por el 38 % da el +0,030 global), porque en nuevos el ensamble es LR +
+SF por construcción. TF-IDF y la Etapa 2 apuntan a los nuevos. La escalera completa va a test.
+
+El escalón "LR + SF" usa log p de LR y las mezclas usan LR normalizado. Antes de correr se
+verifica si eso cambia los rangos; si los cambia, el primer escalón de la escalera es LR
+normalizado + SF y el notebook explica cómo se conecta con la escalera de filtros.
+
+### 6.2 Sistema final: la mejor oportunidad
+
+Para ganarle a LR, el sistema final no queda restringido a la escalera. Compiten, con los
+cuatro componentes:
+
+- A. Mezcla ponderada con todos los pesos libres en el símplex de paso 0,05 (1.771 vectores).
+- B. Mezcla por historial: un vector de pesos por tramo de historial del candidato (0, 1 y 2
+  o más procesos). Como el MRR es un promedio por consulta, cada tramo se elige por separado
+  sobre las corridas de la grilla de A.
+- C. Mezcla aprendida (FWLS, `sill_feature-weighted_2009`, con pérdida por pares): entradas
+  normalizadas de LR (log p), CF, TF-IDF, Etapa 2 y −días sin actividad, con pesos que dependen
+  de rasgos del candidato (constante, tiene historial, log(1 + historial)). Aprende su propia
+  penalización por actividad, así que no comparte el filtro. La regularización se elige dentro
+  de P1 (ajuste en sus primeros dos tercios, control en el último). Se ajusta en P1 y se evalúa
+  en P2.
+- El último escalón de la escalera anidada.
+
+Cada familia elige su configuración en P1. La de mayor MRR en P2 es el sistema final. Su MRR en
+P2 queda algo optimista por esa selección; test sigue limpio porque se congela antes. El
+sistema final y la escalera van a test en la misma corrida, y la diferencia entre el último
+escalón y el sistema final mide cuánto gana rebalancear los pesos.
+
+## 7. Boosting (fuera del plan: trabajo futuro)
+
+Decidido el 2026-11-30: no se construye y el paper lo declara como trabajo futuro. Respondería
+si un solo modelo no lineal sobre atributos crudos (contenido, coincidencias, historial del
+candidato, actividad) iguala o supera al diseño por piezas, y sería la versión mejorada de la
+LR oficial (no lineal, con atributos que respetan el tiempo y con la actividad incluida). No es
+necesario para las preguntas centrales, y su costo (lista de atributos, cálculo sin
+información futura, datos de entrenamiento) ponía en riesgo cerrar el resto. No se agrega
+XGBoost. El diseño que se había previsto queda abajo como referencia.
+
 
 Sigue la solución ganadora del RecSys Challenge 2017 (`volkovs_content-based_2017`, leída en
 texto completo; resumen en `docs/revision_bibliografica.md`, A5). No es un modelo que combina
@@ -283,6 +384,10 @@ XGBoost como dependencia.
   con la misma regla para todas las familias. El v2 mezcló reglas, y el v3 no.
 - Se escribe `results/v3_frozen.json` antes de tocar test, con los finalistas, sus parámetros,
   los controles pareados, las variantes de los escalones y las referencias.
+- Flujo (2026-11-30): el congelamiento del punto de control se reemplaza. El notebook se corre
+  completo hasta el congelamiento, el nuevo `v3_frozen.json` se commitea (el notebook lo exige
+  para habilitar test) y el notebook se corre completo otra vez desde 0, verificando que la
+  selección no cambió y evaluando test una vez. Esa segunda corrida es la versión final.
 
 ## 9. Análisis de parámetros
 
@@ -307,12 +412,15 @@ validación y, en el caso de la Figura 6, sin filtro.
   en el v2.
 - Se reportan las diferencias pareadas de cada escalón, siempre separando candidatos con
   historial y nuevos.
-- Se declara como segunda corrida de test. Los resultados congelados de la Etapa 1 se muestran
-  aparte, tal como quedaron.
+- Se declara como la corrida de test del v3, después de la de la Etapa 1. Se declara también
+  que hubo una evaluación de test sobre un punto de control intermedio del v3 (2026-11-28) y
+  qué cambió después (§ Estado). Los resultados congelados de la Etapa 1 se muestran aparte,
+  tal como quedaron.
 
 ## 11. Sección auxiliar: descomposición del CF limpio
 
-Es la tarea de menor prioridad. Para el paper basta, al principio, con explicarlo en palabras.
+Era la tarea de menor prioridad. Decidido el 2026-11-30: se construye en código, va al notebook
+y a un anexo del paper, no al póster.
 
 El CF limpio difiere del oficial (`hybrid_recency_cf_baseline.py`) en tres cosas:
 
@@ -329,7 +437,11 @@ que nuestra réplica deja en 0,114, así que la coincidencia con el CF limpio es
 
 La escalera en código: CF oficial → corregir solo la suma, manteniendo el catálogo oficial →
 limpiar también el catálogo (igual al CF limpio), con los empates fijos en todos los
-escalones. Son referencias, así que pueden correr en test junto con la segunda corrida.
+escalones. Concretamente: 0, CF oficial tal como lo corre su código; 1, reimplementación con
+el catálogo oficial, sobrescritura en un orden fijo y empates fijos (mide empates y orden, y
+valida la reimplementación); 2, sumar en vez de sobrescribir, con el catálogo oficial; 3,
+catálogo limpio, que es exactamente el CF limpio. Son referencias sin parámetros, así que
+corren en test junto con la corrida final.
 
 ## 12. Salidas para el póster y el paper
 
@@ -337,15 +449,15 @@ Todas se generan desde el notebook, en inglés.
 
 - Tabla principal de test: MRR global, con historial y nuevos, nDCG@10 y diferencia con LR
   con su intervalo.
-- Tabla de diferencias pareadas por escalón.
+- Tabla de diferencias pareadas por escalón (filtros, escalera anidada del ensamble, sistema
+  final frente al último escalón).
 - Figura de análisis de parámetros.
 - Figuras de datos de la sección 1.
 - Anexos: filtro sobre todas las referencias en P2, variantes de campos de TF-IDF, grillas
-  completas, validación frente a test y resultados congelados de la Etapa 1.
+  completas, validación frente a test, resultados congelados de la Etapa 1, GRU frente al
+  perfil con sus semillas y descomposición del CF limpio.
 
 ## 13. Pendiente de definir
 
-- Los hiperparámetros concretos del modelo secuencial se fijan al implementarlo, partiendo de
-  los valores del paper de GRU4Rec.
-- La lista exacta de atributos de cada grupo de features del boosting se fija al
-  implementarlo, porque el paper no la da completa.
+- Nada. Los hiperparámetros del modelo secuencial quedaron fijados en §5 y el boosting quedó
+  fuera (§7).
