@@ -7,6 +7,7 @@ in the declared order. Differences are paired, over the same 7-day block bootstr
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Iterable
 
 import numpy as np
@@ -19,15 +20,27 @@ from jth.uncertainty import BlockBootstrap
 Transform = Callable  # (view, base) -> (scores, mask)
 
 
-def run_grid(inputs, base: Callable, transforms: list, tie=None, mask=None) -> list:
-    """Ranks of the relevant job for each transform of one base model."""
+WORKERS = 8
+
+
+def run_grid(inputs, base: Callable, transforms: list, tie=None, mask=None, workers: int = WORKERS) -> list:
+    """Ranks of the relevant job for each transform of one base model.
+
+    Transforms of a chunk run in a thread pool (numpy releases the GIL in these array
+    operations). Each transform is computed independently, so the result does not depend on
+    the number of workers.
+    """
     tie = inputs.ctx.tie if tie is None else tie
     out = [np.full(len(inputs.ctx), np.inf) for _ in transforms]
-    for v in inputs.chunks(mask):
-        b = base(v)
-        for k, t in enumerate(transforms):
-            scores, m = t(v, b)
-            out[k][v.ix] = fast_ranks(v.gold, scores, m, tie)
+
+    def one(k, v, b):
+        scores, m = transforms[k](v, b)
+        out[k][v.ix] = fast_ranks(v.gold, scores, m, tie)
+
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for v in inputs.chunks(mask):
+            b = base(v)
+            list(pool.map(lambda k: one(k, v, b), range(len(transforms))))
     return out
 
 

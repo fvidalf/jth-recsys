@@ -6,7 +6,8 @@ import pandas as pd
 import scipy.sparse as sp
 
 from jth import activity_filters as af
-from jth.ensemble import blend_filtered, normalized_components, rrf_filtered, simplex
+from jth.ensemble import (BETAS, best_per_bin, blend_by_bin_filtered, blend_filtered, fit_fwls, fwls_scorer,
+                          nested_weights, normalized_components, rrf_filtered, select_fwls, simplex)
 from jth.grid import ladder, paired, run_grid
 from jth.pipeline import multi_relevant
 from jth.profile import JobProfiles, configurations
@@ -81,10 +82,76 @@ def test_activity_only_control_ignores_the_base_model():
 
 # ---------------------------------------------------------------- ensembles
 def test_simplex_sizes_and_sums():
-    assert [len(simplex(k)) for k in (2, 3, 4)] == [5, 15, 35]
+    assert [len(simplex(k, 0.25)) for k in (2, 3, 4)] == [5, 15, 35]
+    assert [len(simplex(k)) for k in (2, 4)] == [21, 1771]
     assert all(np.isclose(sum(w), 1) for w in simplex(4))
-    assert len(simplex(3, positive=True)) == 3
+    assert len(simplex(3, 0.25, positive=True)) == 3
     assert simplex(2)[0] == (1.0, 0.0)
+
+
+def test_fine_simplex_contains_the_v2_grid():
+    fine = set(simplex(4))
+    assert all(w in fine for w in simplex(4, 0.25))
+    assert BETAS[0] == 0.0 and BETAS[-1] == 1.0 and len(BETAS) == 21
+
+
+def test_nested_weights_build_each_step_from_the_previous_one():
+    assert nested_weights([]) == (1.0,)
+    assert nested_weights([0.25]) == (0.75, 0.25)
+    w = nested_weights([0.25, 0.4, 0.5])
+    assert np.isclose(sum(w), 1) and np.isclose(w[3], 0.5) and np.isclose(w[2], 0.2)
+    assert np.isclose(w[0] / w[1], 3)  # the proportions of step 1 are kept
+    assert nested_weights([0.3, 0.0]) == (0.7, 0.3, 0.0)
+
+
+def test_nested_step_with_zero_beta_equals_the_previous_step():
+    ctx, inp = small_inputs()
+    two = [lr_score, lambda v: v.inputs.sim_rows(v.ix)]
+    three = two + [lambda v: np.random.default_rng(int(v.ix[0])).random(v.eligible.shape)]
+    a = run_grid(inp, normalized_components(two), [blend_filtered(nested_weights([0.3]), 0.02)])[0]
+    b = run_grid(inp, normalized_components(three), [blend_filtered(nested_weights([0.3, 0.0]), 0.02)])[0]
+    assert np.array_equal(a, b)
+
+
+def test_best_per_bin_picks_each_bin_separately():
+    bins = np.array([0, 0, 1, 1, 2, 2])
+    r1 = np.array([1, 1, 5, 5, 2, 2], dtype=float)
+    r2 = np.array([3, 3, 1, 1, 2, 2], dtype=float)
+    chosen, ranks = best_per_bin([r1, r2], bins, np.ones(6, dtype=bool))
+    assert chosen == {0: 0, 1: 1, 2: 0}  # exact tie in bin 2 goes to the first configuration
+    assert ranks.tolist() == [1, 1, 1, 1, 2, 2]
+
+
+def test_blend_by_bin_with_equal_weights_equals_the_plain_blend():
+    ctx, inp = small_inputs()
+    comps = normalized_components([lr_score, lambda v: v.inputs.sim_rows(v.ix)])
+    w = (0.6, 0.4)
+    a = run_grid(inp, comps, [blend_by_bin_filtered({0: w, 1: w, 2: w}, 0.02)])[0]
+    b = run_grid(inp, comps, [blend_filtered(w, 0.02)])[0]
+    assert np.array_equal(a, b)
+
+
+def test_blend_by_bin_ranks_match_best_per_bin():
+    ctx, inp = small_inputs()
+    comps = normalized_components([lr_score, lambda v: v.inputs.sim_rows(v.ix)])
+    grid = simplex(2, 0.25)
+    ranks = run_grid(inp, comps, [blend_filtered(w, 0.02) for w in grid])
+    bins = np.minimum(ctx.history, 2)
+    chosen, combined = best_per_bin(ranks, bins, np.ones(len(ctx), dtype=bool))
+    direct = run_grid(inp, comps, [blend_by_bin_filtered({b: grid[k] for b, k in chosen.items()}, 0.02)])[0]
+    assert np.array_equal(direct, combined)
+
+
+def test_fwls_with_components_learns_and_ranks_every_query():
+    ctx, inp = small_inputs()
+    comps = [lr_score, lambda v: v.inputs.sim_rows(v.ix)]
+    w = fit_fwls(inp, comps, np.ones(len(ctx), dtype=bool), c=1.0, n_uniform=20, n_hard=5)
+    assert w.shape == (3 * 3,)  # (2 components + activity) x 3 meta-features
+    r = inp.ranks(fwls_scorer(comps, w))
+    assert (r >= 1).all()
+    days = ctx.days.astype(int)
+    c, w_full, rows = select_fwls(inp, comps, np.ones(len(ctx), dtype=bool), days, cs=(0.1, 1.0))
+    assert c in (0.1, 1.0) and len(rows) == 2 and w_full.shape == w.shape
 
 
 def test_blend_with_one_component_equals_that_component():
@@ -168,3 +235,114 @@ def test_profile_max_window_and_decay():
     w0, w2 = np.exp(-8 / 7), np.exp(-2 / 7)
     assert np.isclose(dec[0, 0], w0 / np.hypot(w0, w2), atol=1e-6)
     assert len(configurations()) == 2 * (6 + 7)
+
+
+# ---------------------------------------------------------------- Stage 2: job GRU
+def _sequences():
+    from jth.sequential import JobSequences
+    rng = np.random.default_rng(0)
+    n_c = 40
+    cand_index = pd.Index([f"c{i}" for i in range(n_c)])
+    vecs = sp.csr_matrix(rng.random((n_c, 12)) * (rng.random((n_c, 12)) < 0.5))
+    keys = [("c30", "2020-01-20"), ("c31", "2020-01-20"), ("c32", "2020-01-25")]
+    ctx = ctx_of(["2020-01-01"] * 4, keys, [0, 1, 0])
+    train = frame([(f"c{i}", i % 3, f"2020-01-{1 + i % 9:02d}") for i in range(27)])
+    target = frame([("c30", 0, "2020-01-20"), ("c31", 1, "2020-01-20"), ("c33", 2, "2020-01-22"),
+                    ("c32", 0, "2020-01-25")])
+    return ctx, train, target, vecs, cand_index
+
+
+def test_gru_scores_zero_without_history_and_scores_unseen_candidates():
+    from jth.sequential import GRUConfig, JobSequences
+    ctx, train, target, vecs, cand_index = _sequences()
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
+    model = seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4))
+    s = seqs.scores(model)
+    assert s.shape == (3, 4)
+    assert (s[:, 3] == 0).all()  # job 3 never has a process
+    assert (s[:, :3] > 0).all() and (s[:, :3] < 1).all()  # c30-c32 never appear in training
+
+
+def test_gru_uses_only_earlier_events():
+    from jth.sequential import GRUConfig, JobSequences
+    ctx, train, target, vecs, cand_index = _sequences()
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
+    model = seqs.train(GRUConfig(hidden=8, epochs=1, svd_dim=4))
+    base = seqs.scores(model)
+    # Change the candidates of the target events of the query day (Jan 20) and later: the Jan 20
+    # scores can't move. The Jan 22 event of job 2 must move job 2 on Jan 25 only.
+    target2 = target.copy()
+    target2.loc[target2["timestamp"] >= "2020-01-20", "candidate_id"] = "c39"
+    target2.loc[0, "candidate_id"], target2.loc[1, "candidate_id"] = "c30", "c31"  # keep the queries themselves
+    s2 = JobSequences(ctx, train, target2, vecs, cand_index, svd_dim=4).scores(model)
+    assert np.allclose(base[:2], s2[:2])
+    assert not np.isclose(base[2, 2], s2[2, 2])
+
+
+def test_gru_training_is_deterministic():
+    from jth.sequential import GRUConfig, JobSequences
+    ctx, train, target, vecs, cand_index = _sequences()
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
+    a = seqs.scores(seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4)))
+    b = seqs.scores(seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4)))
+    assert np.array_equal(a, b)
+
+
+def test_gru_epoch_snapshots_equal_shorter_training(tmp_path):
+    from jth.sequential import GRUConfig, JobSequences, train_cached
+    ctx, train, target, vecs, cand_index = _sequences()
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
+    train_cached(seqs, GRUConfig(hidden=8, epochs=3, svd_dim=4), tmp_path)
+    loaded = train_cached(seqs, GRUConfig(hidden=8, epochs=2, svd_dim=4), tmp_path)
+    fresh = seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4))
+    assert np.array_equal(seqs.scores(loaded), seqs.scores(fresh))
+
+
+# ---------------------------------------------------------------- decomposition of clean CF
+def _cf_case():
+    # Candidate a saw jobs 0 and 1. Job 2 co-occurs with both (through x and y), with different
+    # similarities, so summing and overwriting differ on job 2.
+    ctx = ctx_of(["2020-01-01"] * 5, [("a", "2020-01-10")], [2])
+    train = frame([("x", 0, "2020-01-01"), ("x", 2, "2020-01-01"), ("y", 1, "2020-01-02"), ("y", 2, "2020-01-02"),
+                   ("z", 1, "2020-01-02"), ("a", 0, "2020-01-03"), ("a", 1, "2020-01-04")])
+    target = frame([("a", 2, "2020-01-10"), ("w", 3, "2020-01-20")])
+    return ctx, train, target
+
+
+def test_cf_overwrite_keeps_the_last_past_job_in_index_order():
+    from jth.clean_cf import clean_cf_scores
+    ctx, train, target = _cf_case()
+    total = clean_cf_scores(ctx, train, target, "sum")[0]
+    last = clean_cf_scores(ctx, train, target, "overwrite")[0]
+    # pop: job0 2 (x, a), job1 3 (y, z, a), job2 2 (x, y). sim(0,2) = 1/2, sim(1,2) = 1/sqrt(6).
+    assert np.isclose(total[2], 0.5 + 1 / np.sqrt(6))
+    assert np.isclose(last[2], 1 / np.sqrt(6))  # job 1 comes after job 0
+    assert total[0] == last[0] == 0 and total[1] == last[1] == 0  # seen jobs are excluded
+
+
+def test_official_catalog_uses_target_jobs_and_in_catalog_puts_the_rest_last():
+    from jth.clean_cf import in_catalog, official_catalog
+    ctx, train, target = _cf_case()
+    cat = official_catalog(ctx, train, target)
+    assert cat.tolist() == [True, True, True, True, False]  # job 3 only appears on Jan 20 (future)
+    s = in_catalog(np.array([[0.0, 0.0, 0.3, 0.0, 0.9]]), cat)
+    assert s[0, 4] < s[0, :4].min()
+
+
+def test_run_grid_does_not_depend_on_the_number_of_workers():
+    ctx, inp = small_inputs()
+    comps = normalized_components([lr_score, lambda v: v.inputs.sim_rows(v.ix)])
+    ts = [blend_filtered(w, 0.02) for w in simplex(2)]
+    a, b = run_grid(inp, comps, ts, workers=1), run_grid(inp, comps, ts, workers=6)
+    assert all(np.array_equal(x, y) for x, y in zip(a, b))
+
+
+def test_gru_epoch_models_read_back_the_same_models(tmp_path):
+    from jth.sequential import GRUConfig, JobSequences, epoch_models
+    ctx, train, target, vecs, cand_index = _sequences()
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
+    cfg = GRUConfig(hidden=8, epochs=2, svd_dim=4, score="cos")
+    first = [seqs.scores(m) for m in epoch_models(seqs, cfg, tmp_path)]
+    again = [seqs.scores(m) for m in epoch_models(seqs, cfg, tmp_path)]
+    assert len(first) == 2 and all(np.array_equal(a, b) for a, b in zip(first, again))
+    assert np.array_equal(first[1], seqs.scores(seqs.train(cfg)))
