@@ -6,7 +6,7 @@ planes específicos, uno por parte:
 | Parte | Documento | Estado |
 |---|---|---|
 | Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Definido |
-| Póster | [`poster.md`](poster.md) | Pendiente |
+| Póster | [`poster.md`](poster.md) | Definido; se actualiza con los resultados del v3 |
 | Paper | [`paper.md`](paper.md) | Pendiente, con insumos ya decididos |
 
 El plan fija el orden de las tareas, no fechas. Cada decisión de diseño acordada está en el
@@ -15,12 +15,13 @@ implementarla.
 
 ## 1. Entregas que quedan
 
-Ambas se entregan en Canvas a las 20:00. Cada hora o fracción de atraso descuenta 0,5, y
+Se entregan en Canvas a las 20:00, salvo el archivo del póster, que se entrega el martes 1 de
+diciembre a las 12:00. Cada hora o fracción de atraso descuenta 0,5, y
 pasadas 6 horas la nota es 1,0.
 
 | Entrega | Fecha | Peso en el proyecto | Lo que exige el enunciado |
 |---|---|---|---|
-| Póster (H4) | Jueves 3 de diciembre | 10 % | Apoyo visual tipo póster con lo más importante del proyecto, en LaTeX (Overleaf) o PowerPoint. Se lleva impreso y se presenta en persona. La asistencia es obligatoria y faltar reprueba el curso. |
+| Póster (H4) | Archivo el martes 1 de diciembre a las 12:00; sesión el jueves 3 de diciembre | 10 % | Apoyo visual tipo póster con lo más importante del proyecto, en LaTeX (Overleaf) o PowerPoint. Se lleva impreso y se presenta en persona. La asistencia es obligatoria y faltar reprueba el curso. |
 | Paper (H3) | Martes 8 de diciembre | 50 % | Máximo 8 páginas incluyendo referencias, en formato ACM, ICML o NeurIPS. Secciones mínimas: abstract, estado del arte, solución (opcional), dataset, metodología, análisis de parámetros, resultados, conclusiones y referencias. Autocontenido, con todo resultado y figura respaldado por código. README.md obligatorio. Bonificación por escribir en inglés, con descuento por errores. Debe incluir los comentarios de la sesión de pósters. |
 
 Las entregas anteriores ya están evaluadas. La propuesta obtuvo nota 6,0 (91/100) y el
@@ -89,7 +90,8 @@ Estos principios se suman a las reglas de protocolo de [`../../AGENTS.md`](../..
 
 1. Resultados finales en el notebook v3, según [`resultados.md`](resultados.md). Las tareas
    que no dependen de la revisión bibliográfica van primero.
-2. Póster, según [`poster.md`](poster.md), con los resultados del v3.
+2. Póster, según [`poster.md`](poster.md). Puede comenzar antes de que el v3 esté completo,
+   con los números del v2 como provisionales, y se actualiza cuando lleguen los del v3.
 3. Paper, según [`paper.md`](paper.md), incorporando los comentarios de la sesión de pósters.
 
 La revisión bibliográfica descriptiva está en `docs/revision_bibliografica.md`, con sus
