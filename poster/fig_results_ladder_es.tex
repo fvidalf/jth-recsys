@@ -1,0 +1,80 @@
+% Spanish copy of fig_results_ladder.tex. Results figure: the nested ensemble ladder on test. One row per step: overall MRR, the paired
+% change over the previous step with its 95 % interval, and bars for warm and new candidates.
+% Source of every value: results/v3_test_ladders.csv (notebook v3 final, Sec. 8), ladders
+% "LR: filter ladder", "Ensemble ladder (nested)" and "Final system against the last nested
+% step"; the final system's warm and new MRR are in results/v3_test.csv, same row.
+% Bars start at zero: gray is the previous step, color is what the step adds.
+{\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\sc{14}      % cm per unit of MRR
+  \def\xw{23.5}    % zero of the warm panel
+  \def\xn{33.1}    % zero of the new panel
+  \def\bh{0.5}     % half bar height
+  \def\ytop{-1.35} % top of the grid
+  \def\ybot{-10.6}% bottom of the grid
+  % \lbar{x0}{y}{previous}{value}{color}{label}{label color}
+  \def\lbar#1#2#3#4#5#6#7{%
+    \fill[g5text!12] (#1,#2-\bh) rectangle ({#1+#3*\sc},#2+\bh);
+    \fill[#5] ({#1+#3*\sc},#2-\bh) rectangle ({#1+#4*\sc},#2+\bh);
+    \node[anchor=west, font=\small\bfseries, text=#7] at ({#1+#4*\sc+0.2},#2) {#6};}
+  % \lrow{y}{step}{MRR}{change [CI]}{color of step and MRR}
+  \def\lrow#1#2#3#4#5{%
+    \node[anchor=west, font=\small\bfseries, text=#5] at (1.55,#1) {#2};
+    \node[anchor=east, font=\normalsize\bfseries, text=#5] at (13.5,#1) {#3};
+    \node[anchor=west, font=\small, text=g5text!90] at (14.1,#1) {#4};}
+
+  % grid and axis
+  \foreach \x in {\xw,\xn} {
+    \foreach \t in {0.1,0.2,0.3,0.4,0.5}
+      \draw[g5text!13, line width=1.2pt] ({\x+\t*\sc},\ytop) -- ({\x+\t*\sc},\ybot);
+    \draw[g5text!45, line width=1.6pt] (\x,\ytop) -- (\x,\ybot);
+    \foreach \t/\l in {0/0,0.2/{0,2},0.4/{0,4}}
+      \node[anchor=north, font=\small, text=g5text!90] at ({\x+\t*\sc},\ybot-0.1) {\l};
+  }
+
+  % headers
+  \node[anchor=west, font=\small, text=g5text!90] at (1.55,-0.7) {Escalón};
+  \node[anchor=east, font=\small, text=g5text!90] at (13.5,-0.7) {MRR};
+  \node[anchor=west, font=\small, text=g5text!90] at (14.1,-0.7) {ganancia [IC 95\%]};
+  \node[anchor=west, font=\small, text=g5navy] at (\xw,-0.7) {\textbf{Con historial} (38\%)};
+  \node[anchor=west, font=\small, text=g5navy] at (\xn,-0.7) {\textbf{Nuevos} (62\%)};
+  \draw[g5text!35, line width=1.6pt] (0,-1.3) -- (43.2,-1.3);
+
+  % 1. LR (official): MRR 0.286, warm 0.237, new 0.317
+  \lrow{-2.15}{LR (oficial)}{0,286}{}{g5text}
+  \lbar{\xw}{-2.15}{0}{0.23703}{g5gray}{0,237}{g5text}
+  \lbar{\xn}{-2.15}{0}{0.31683}{g5gray}{0,317}{g5text}
+
+  % 2. LR + fixed soft: MRR 0.328, +0.041 [+0.033, +0.050]; warm 0.288 (+0.051), new 0.352 (+0.035)
+  \node[qtag, minimum size=1.2cm] at (0.6,-3.7) {Q1};
+  \lrow{-3.7}{+ filtro suave fijo}{0,328}{+0,041 [0,033; 0,050]}{g5text}
+  \lbar{\xw}{-3.7}{0.23703}{0.28758}{g5purple}{+0,051}{g5purple}
+  \lbar{\xn}{-3.7}{0.31683}{0.35230}{g5purple}{+0,035}{g5purple}
+
+  % 3. Nested blend LR + CF + fixed soft: MRR 0.359, +0.032 [+0.025, +0.039];
+  %    warm 0.371 (+0.083), new 0.352 (+0.000: CF is constant for new candidates)
+  \node[qtag, minimum size=1.2cm] at (0.6,-5.25) {Q2};
+  \lrow{-5.25}{+ CF}{0,359}{+0,032 [0,025; 0,039]}{g5text}
+  \lbar{\xw}{-5.25}{0.28758}{0.37076}{g5blue}{+0,083}{g5blue}
+  \lbar{\xn}{-5.25}{0.35230}{0.35230}{g5blue}{+0}{g5blue}
+
+  % 4. Nested blend + TF-IDF: MRR 0.391, +0.031 [+0.023, +0.041]; warm 0.387 (+0.016), new 0.393 (+0.041)
+  \lrow{-6.8}{+ TF-IDF}{0,391}{+0,031 [0,023; 0,041]}{g5text}
+  \lbar{\xw}{-6.8}{0.37076}{0.38712}{g5blue}{+0,016}{g5blue}
+  \lbar{\xn}{-6.8}{0.35230}{0.39299}{g5blue}{+0,041}{g5blue}
+
+  % 5. Nested blend + profile: MRR 0.456, +0.065 [+0.053, +0.078]; warm 0.417 (+0.030), new 0.480 (+0.087)
+  \node[qtag, minimum size=1.2cm] at (0.6,-8.35) {Q3};
+  \lrow{-8.35}{+ perfil dinámico}{0,456}{+0,065 [0,053; 0,078]}{g5text}
+  \lbar{\xw}{-8.35}{0.38712}{0.41682}{g5blue}{+0,030}{g5blue}
+  \lbar{\xn}{-8.35}{0.39299}{0.48006}{g5blue}{+0,087}{g5blue}
+
+  % 6. Final system, weighted blend with free weights + fixed soft (A): MRR 0.454,
+  %    -0.002 [-0.005, +0.001] against step 5; warm 0.419, new 0.476 (v3_test.csv, same row)
+  \draw[g5text!35, line width=1.6pt, dash pattern=on 0.3cm off 0.25cm] (0,-9.125) -- (43.2,-9.125);
+  \node[bstar, minimum size=1.2cm] at (0.6,-9.9) {};
+  \lrow{-9.9}{Sistema final}{0,454}{$-$0,002 [$-$0,005; 0,001]}{g5orange}
+  \lbar{\xw}{-9.9}{0}{0.41925}{g5orange}{0,419}{g5orange}
+  \lbar{\xn}{-9.9}{0}{0.47592}{g5orange}{0,476}{g5orange}
+\end{tikzpicture}
+\par}

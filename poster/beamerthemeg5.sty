@@ -175,6 +175,26 @@
 \setbeamertemplate{block end}{\par}
 
 % ====================
+% Shared TikZ styles: question tags, final-system star, stage colors (method diagram,
+% results ladder, filter figure)
+% ====================
+
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric,calc}
+\tikzset{
+  qtag/.style={circle, fill=g5navy, text=white, font=\footnotesize\bfseries, inner sep=0pt,
+               minimum size=1.35cm},
+  qtaginline/.style={qtag, font=\scriptsize\bfseries, minimum size=1.05cm},
+  bstar/.style={star, star points=5, star point ratio=2.25, fill=g5orange, draw=white,
+                line width=1pt, minimum size=1.3cm, inner sep=0pt},
+}
+
+% \qtag{Q1}: the question's navy circle, inline with the text.
+\newcommand{\qtag}[1]{\tikz[baseline=(q.base)]\node[qtaginline] (q) {#1};}
+% \finalstar: the orange star of the final system, inline.
+\newcommand{\finalstarinline}{\tikz[baseline=-0.35em]\node[bstar, minimum size=0.95cm] {};}
+
+% ====================
 % Observation and question: \observation{sentence with \stat{number}}{label}{question}
 % \stat marks the key number in bold navy; the question follows on its own line.
 % ====================
@@ -184,7 +204,28 @@
   \par\vspace{0.5em}%
   {\setlength{\parskip}{0.2em}\raggedright
   #1\par
-  {\color{g5navy}#2.}\enspace\textit{#3}\par}}
+  \qtag{#2}\enspace\textit{#3}\par}}
+
+% ====================
+% Finding box: the main result in one or two sentences, light navy fill, orange left rule.
+% ====================
+
+\newcommand{\finding}[1]{%
+  \par\noindent
+  \begin{tikzpicture}
+    \node[fill=g5navy!7, anchor=north west, inner xsep=0.9cm, inner ysep=0.75cm,
+          text width=\dimexpr\linewidth-0.4cm-1.8cm\relax, align=left] (f) at (0.4cm,0) {#1};
+    \fill[g5orange] ([xshift=-0.4cm]f.south west) rectangle (f.north west);
+  \end{tikzpicture}\par}
+
+% ====================
+% Answer to a question: \qanswer{Q1}{text}, tag on the left, text with a hanging indent.
+% ====================
+
+\newcommand{\qanswer}[2]{%
+  \par\noindent
+  \begin{minipage}[t]{1.6cm}\vspace{0pt}\tikz\node[qtag]{#1};\end{minipage}%
+  \begin{minipage}[t]{\dimexpr\linewidth-1.6cm\relax}\vspace{0pt}\raggedright #2\end{minipage}\par}
 
 % ====================
 % Fixed-height block: \begin{posterblock}{height}{title} ... \end{posterblock}
