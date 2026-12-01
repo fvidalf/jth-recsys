@@ -1,0 +1,45 @@
+% Spanish copy of fig_filters.tex. Analysis figure: each soft activity filter on every reference model, validation P2, filter
+% parameters chosen on P1. Source of every value: results/v3_filters_all_references.csv,
+% column "MRR P2" (notebook v3 final, Sec. 3). The hard filter is left out of the drawing.
+{\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \def\sc{38}     % cm per unit of MRR
+  \def\xo{6.8}    % zero of the axis
+  % \frow{y}{model}{no filter}{fixed soft}{learned soft}{values text}
+  \def\frow#1#2#3#4#5#6{%
+    \node[anchor=east, font=\small] at (\xo-0.6,#1) {#2};
+    \pgfmathsetmacro\fgap{(#4-#3)*\sc}%
+    \ifdim\fgap pt>1.8pt
+      \draw[g5purple!80, line width=3pt, -{Stealth[length=0.45cm,width=0.45cm]}]
+        ({\xo+#3*\sc+0.45},#1) -- ({\xo+#4*\sc-0.5},#1);
+    \fi
+    \draw[g5purple, line width=3.5pt] ({\xo+#5*\sc},#1) circle (0.55);
+    \fill[g5purple] ({\xo+#4*\sc},#1) circle (0.4);
+    \draw[g5gray, line width=3pt, fill=white] ({\xo+#3*\sc},#1) circle (0.36);
+    \node[anchor=west, font=\small] at (26.2,#1) {#6};}
+
+  % grid and axis
+  \foreach \t in {0.1,0.2,0.3,0.4,0.5}
+    \draw[g5text!13, line width=1.2pt] ({\xo+\t*\sc},-1.35) -- ({\xo+\t*\sc},-10.15);
+  \draw[g5text!45, line width=1.6pt] (\xo,-1.35) -- (\xo,-10.15);
+  \foreach \t/\l in {0/0,0.1/{0,1},0.2/{0,2},0.3/{0,3},0.4/{0,4},0.5/{0,5}}
+    \node[anchor=north, font=\small, text=g5text!90] at ({\xo+\t*\sc},-10.25) {\l};
+
+  % legend
+  \draw[g5gray, line width=3pt, fill=white] (\xo+0.4,-0.6) circle (0.36);
+  \node[anchor=west, font=\small] at (\xo+1.0,-0.6) {sin filtro};
+  \fill[g5purple] (\xo+5.6,-0.6) circle (0.4);
+  \node[anchor=west, font=\small] at (\xo+6.2,-0.6) {suave fijo};
+  \draw[g5purple, line width=3.5pt] (\xo+11.5,-0.6) circle (0.55);
+  \node[anchor=west, font=\small] at (\xo+12.3,-0.6) {suave aprendido};
+  \node[anchor=west, font=\small, text=g5text!90] at (26.2,-0.6) {sin filtro $\to$ fijo};
+
+  % rows: no filter, fixed soft, learned soft (MRR P2)
+  \frow{-2.0}{TF-IDF}{0.07131}{0.45885}{0.45863}{0,071 $\to$ 0,459}
+  \frow{-3.5}{LR}{0.30885}{0.37368}{0.39472}{0,309 $\to$ 0,374}
+  \frow{-5.0}{CF}{0.10650}{0.14913}{0.23402}{0,106 $\to$ 0,149}
+  \frow{-6.5}{\textit{Most Popular}}{0.00689}{0.15374}{0.18593}{0,007 $\to$ 0,154}
+  \frow{-8.0}{Recencia}{0.04642}{0.07544}{0.17970}{0,046 $\to$ 0,075}
+  \frow{-9.5}{\textit{Random}}{0.00101}{0.09130}{0.17981}{0,001 $\to$ 0,091}
+\end{tikzpicture}
+\par}

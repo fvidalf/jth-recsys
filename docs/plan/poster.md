@@ -2,11 +2,12 @@
 
 Parte del [plan general](general.md). Define qué tiene el póster, cómo se ve y cómo se arma.
 
-**Estado (2026-11-30).** La plantilla y la columna izquierda (Motivation, Data and protocol)
-están cerradas. El bloque Method está armado y aprobado con su diagrama. Faltan Results,
-Analysis, Conclusions, References, el título y el logo UC. Las fuentes están en
-[`poster/`](../../poster/) y se compilan con `lualatex poster.tex` desde esa carpeta (§8). Las
-cifras salen del notebook v3 final, ya en `main` (§7).
+**Estado (2026-12-01).** Póster completo en la rama `poster-final`: los siete bloques, el título,
+el sello UC y el QR. Cada bloque cabe en su alto fijo (holgura medida de 0,2 a 1 cm). Lo revisó
+Codex en modo adversarial (5,8/7 en la primera pasada). Se aplicaron sus hallazgos que se
+sostienen frente al código y los CSV (§9). Las fuentes están en [`poster/`](../../poster/) y se
+compilan con `lualatex poster.tex` desde esa carpeta (§8). Las cifras salen del notebook v3
+final, ya en `main` (§7).
 
 ## 1. Requisitos
 
@@ -59,7 +60,12 @@ los resultados según la pregunta que responden. Ninguno es de recomendación de
   - el PDF compilado es exactamente el que se imprime;
   - en el repo quedan solo archivos de texto livianos;
   - pptx convertido a PDF descuadra el texto, como en varias plantillas del profesor.
-- Idioma: inglés, como el paper.
+- Idioma: la sesión es en Chile y en español, así que se imprime y se presenta la versión en
+  español (`poster/poster_es.tex`, decidido el 2026-12-01). La versión en inglés
+  (`poster/poster.tex`) se mantiene porque calza con el paper. Las dos tienen el mismo diseño y
+  las mismas cifras, y las figuras en español son copias con sufijo `_es`. El español sigue
+  `docs/report_style.md`, con coma decimal, punto de miles, intervalos [a; b] y términos en
+  inglés en cursiva. Un cambio de contenido se hace en ambas versiones.
 
 ## 4. Diagramación
 
@@ -92,8 +98,8 @@ ajustan al verlo impreso.
 | Pie | 3 cm de alto, ancho completo |
 | Columnas | 30 % / 40 % / 30 % del ancho útil (≈ 33 / 44 / 33 cm) |
 | Columna izquierda | Motivation 45 % del alto, Data and protocol 55 % |
-| Columna central | Method 60 %, Results 40 % (≈ 24 cm) |
-| Columna derecha | Analysis 55 %, Conclusions 30 %, References 15 % (sin ajustar todavía) |
+| Columna central | Method 54,5 %, Results 45,5 % (≈ 28 cm) |
+| Columna derecha | Analysis 51 %, Conclusions 31,5 %, References 17,5 % |
 
 - Cada bloque tiene alto fijo (entorno `posterblock`). Si el contenido se pasa, pisa al bloque
   de abajo: hay que mirar el render después de cada cambio. `\showguidestrue` dibuja el
@@ -179,7 +185,9 @@ cada una con su pregunta:
   modelo construido con los candidatos recientes de cada oferta.
 
 Fuente: v3 §1.3 y §2.2 (las salidas no cambiaron entre el punto de control y el v3 final).
-Pendiente menor: Q2 dice "blending the two", y la mezcla final tiene cuatro modelos.
+Hecho (2026-12-01): Q2 pasó a "Does blending models add to the filter?", porque la mezcla final
+tiene cuatro modelos. Las etiquetas Q1–Q3 son ahora círculos azul oscuro (`\qtag`), los mismos
+del diagrama, de la figura de Results y de Conclusions.
 
 ### 6.2 Data and protocol (columna izquierda, abajo): listo
 
@@ -200,12 +208,22 @@ mismo peso visual. Una estrella naranja marca las piezas del sistema final:
 - filtro: hard, fixed soft (con estrella) y learned soft.
 
 Q1–Q3 van junto a la franja o la caja a la que responden. Debajo hay un párrafo breve por
-etapa y la ecuación del sistema final con llaves de color por etapa:
-$\mathrm{score}=\log\big(\sum_m w_m\,\tilde s_m\big) - r\,\Delta(j,t)$. Los pesos finales no
-se muestran. El GRU no se marca como preliminar en este bloque (decisión del equipo). Si
-Results o Analysis lo mencionan, ahí se dice que es preliminar.
+etapa. Los pesos finales no se muestran. El GRU no se marca como preliminar en este bloque
+(decisión del equipo). Analysis lo menciona como preliminar.
 
-### 6.4 Results (columna central, abajo): pendiente
+Cambios del 2026-12-01: se sacó la ecuación del sistema final para dar alto a Results (la
+primera opción de §4). El párrafo de modelos define el perfil dinámico (coseno entre el
+candidato y el promedio de los vectores TF-IDF de los candidatos de la oferta en los últimos 30
+días, `src/jth/profile.py` y `v3_frozen.json`). Los párrafos citan [2] GRU4Rec, [3] mezcla por
+tramo de historial, [4] mezcla aprendida y [5] decaimiento temporal.
+
+### 6.4 Results (columna central, abajo): hecho
+
+Decisión del 2026-12-01: la tabla separada se reemplazó por una sola figura híbrida
+(`poster/fig_results_ladder.tex`, TikZ): una fila por escalón de la escalera anidada en test,
+con su MRR, la ganancia frente al escalón anterior con su intervalo, y barras para candidatos
+con historial y nuevos. La abre un recuadro con el hallazgo principal. "El mejor modelo solo"
+quedó en Conclusions (Q3). El plan original sigue abajo como registro.
 
 Espacio: ≈ 44 × 24 cm. Lo que tiene que decir, en este orden:
 
@@ -237,7 +255,14 @@ Cuidados:
 - Todas las cifras de test son de la segunda corrida de test del proyecto. El paper lo
   declara. En el póster basta con mencionarlo en los límites (6.6).
 
-### 6.5 Analysis (columna derecha, arriba): pendiente
+### 6.5 Analysis (columna derecha, arriba): hecho
+
+Hecho el 2026-12-01: la figura A se dibujó en TikZ (`poster/fig_filters.tex`): sin filtro, fijo
+y aprendido para los seis modelos de referencia en P2, con los valores de
+`v3_filters_all_references.csv` (el filtro duro se omite y el pie lo dice). La figura B se
+descartó, porque los paneles de la figura de Results ya muestran de dónde viene la ganancia. El
+texto cubre el control de solo actividad, el filtro aprendido frente al fijo en LR y el GRU sin
+cifras. No van el análisis de parámetros ni el ejemplo cualitativo.
 
 - Figura A: el filtro sobre todos los modelos de referencia, en P2 (sin filtro / hard / fixed
   soft / learned soft). LR 0.309 / 0.357 / 0.374 / 0.395, TF-IDF 0.071 / 0.432 / 0.459 /
@@ -264,7 +289,7 @@ Cuidados:
     largos.
 - Fuente: v3 §3, §5 y §6.
 
-### 6.6 Conclusions and future work (columna derecha, al medio): pendiente
+### 6.6 Conclusions and future work (columna derecha, al medio): hecho
 
 - Respuesta corta a cada pregunta, con los nombres de Motivation:
   - Q1: el filtro por actividad mejora a todos los modelos, y es lo que vuelve útiles a los
@@ -277,7 +302,7 @@ Cuidados:
 - Trabajo futuro: el GRU reevaluado con su logit, y un modelo de boosting sobre las mismas
   señales.
 
-### 6.7 References (columna derecha, abajo): pendiente
+### 6.7 References (columna derecha, abajo): hecho (cinco, sin Li et al. 2023)
 
 Entre cuatro y seis, todas ya verificadas en `references/`: Romero et al. 2026
 (`romero_jth_2026`, ya en el póster), Jahrer et al. 2010 (`jahrer_combining_2010`, blend by
@@ -286,11 +311,14 @@ history bin), Sill et al. 2009 (`sill_feature-weighted_2009`, learned blend), Hi
 temporal) y Li et al. 2023 (`li_text_2023`, Recformer) si se menciona el GRU. Las [2]–[4] del
 póster son relleno.
 
-### 6.8 Título y encabezado: pendiente
+### 6.8 Título y encabezado: hecho
 
-- El título se propone al final, cuando Results esté escrito, a partir del hallazgo
-  principal.
-- El logo UC falta. Hoy hay una caja de relleno de 7 cm.
+- Título: "Activity filtering and a blend with dynamic job profiles beat logistic regression by
+  59 % in job recommendation" (0,454 / 0,286 − 1, `v3_test.csv`). La primera versión atribuía
+  la ganancia solo a la actividad y los perfiles; la revisión de Codex lo objetó y se corrigió.
+- Sello UC sobre una placa blanca. El archivo `poster/logo-uc.pdf` no se versiona (§8).
+- El QR va con módulos oscuros sobre fondo blanco: blanco sobre azul no lo leen todos los
+  teléfonos.
 
 ### 6.9 Lo que no va
 
@@ -305,9 +333,11 @@ póster son relleno.
   y en `results/` los CSV `v3_*.csv` y `v3_frozen.json`, versionados. Las figuras
   (`figures/v3_*.png`) y las tablas LaTeX (`results/tabla_v3_*.tex`) están ignoradas por git:
   existen donde se corrió el notebook, o se regeneran corriéndolo.
-- **Faltan para el póster:** la figura de la escalera (6.4) y la figura B (6.5), y versiones
-  en PDF vectorial al tamaño de su espacio. Se piden a quien lleva el notebook. Se agregarían
-  en v3 §9, que no se vuelve a correr antes del póster.
+- **Figuras con datos del póster (decisión del 2026-12-01):** como el notebook no se vuelve a
+  correr antes del póster, se dibujan en TikZ dentro del póster con los valores de los CSV
+  versionados (`v3_test_ladders.csv`, `v3_test.csv`, `v3_filters_all_references.csv`). Cada
+  valor lleva un comentario con su archivo y fila. Las figuras del paper siguen saliendo del
+  notebook (§9).
 - **No usar:** las cifras del GRU (provisionales).
 
 ## 8. Cómo se arma
@@ -318,14 +348,20 @@ Archivos en `poster/`:
 |---|---|
 | `poster.tex` | Documento principal: alturas de bloques, encabezado, pie y el texto de cada bloque |
 | `fig_method.tex` | Diagrama del método en TikZ, incluido con `\input` |
-| `beamerthemeg5.sty` | Tema adaptado de Gemini: medidas, fuentes, encabezado, pie, bloques y los macros `\stat`, `\observation` y `posterblock` |
+| `fig_results_ladder.tex` | Figura de Results: escalera anidada en test, en TikZ |
+| `fig_filters.tex` | Figura de Analysis: filtros sobre los modelos de referencia en P2, en TikZ |
+| `beamerthemeg5.sty` | Tema adaptado de Gemini: medidas, fuentes, encabezado, pie, bloques, estilos TikZ compartidos (`qtag`, `bstar`) y los macros `\stat`, `\observation`, `\qtag`, `\finding`, `\qanswer` y `posterblock` |
+| `logo-uc.pdf` | Sello UC. **No se versiona** (`*.pdf` está ignorado): se copia de `RecSysPUC-2026-2/posters/plantillas y ejemplos/latex-poster-v2.zip` (`latex-poster/images/LogoUC.pdf`), recortado al sello. Sin el archivo, el póster compila con una caja de relleno |
 | `beamercolorthemeg5.sty` | Paleta |
 | `LICENSE-gemini.md` | Licencia MIT de Gemini |
 
 - **Compilar:** `cd poster && lualatex poster.tex`. Requiere TeX Live con beamer,
   beamerposter, pgf/TikZ, raleway, lato, unicode-math, firamath, qrcode, anyfontsize,
-  ragged2e, changepage y lipsum (relleno, se saca al final). Con TinyTeX:
+  ragged2e y changepage (lipsum ya no se usa). Con TinyTeX:
   `tlmgr install <paquete>`.
+- **Revisar que nada se pase del bloque:** compilar una copia con `\showguidestrue` y el color
+  `g5guide` en rojo, y medir en el PDF la distancia entre el texto más bajo de cada bloque y su
+  borde. Así se diagramó la versión del 2026-12-01.
 - **Revisar:** renderizar el PDF a PNG y mirarlo después de cada cambio, porque los bloques
   tienen alto fijo y un exceso no da error. Por ejemplo:
   `uv run --with pymupdf python -c "import pymupdf; pymupdf.open('poster.pdf')[0].get_pixmap(dpi=40).save('poster.png')"`.
@@ -345,3 +381,27 @@ Archivos en `poster/`:
   - sin atributos sensibles;
   - ortografía en inglés;
   - fuentes incrustadas en el PDF.
+
+## 9. Revisión adversarial (Codex, 2026-12-01)
+
+Codex (`gpt-5.6-sol`, solo lectura) revisó el póster renderizado y las fuentes, y verificó cada
+cifra contra los CSV: ninguna tiene error de transcripción ni de redondeo. Nota de la primera
+pasada: 5,8/7 (82/100), "corregir antes de entregar".
+
+Aplicado:
+- Título: la ganancia es de la mezcla filtrada, no solo de la actividad y los perfiles.
+- Pie de Results: la mezcla va primero y el filtro después, y los pesos del sistema final se
+  eligen juntos en validación (no hay reajuste).
+- Data and protocol: el evaluador oficial deja un proceso por par (candidato, día), así que
+  8.458 procesos de test dan 8.341 consultas (pedido en el feedback del informe intermedio). Los
+  intervalos absolutos remuestrean semanas y solo los de diferencias son pareados.
+- Q3: "0,441 en test con el filtro fijo" (con el aprendido el perfil llega a 0,443).
+- Method: definición del perfil dinámico.
+- Analysis: la primera oración se acota a P2 y a los seis modelos de referencia.
+- Más contraste en las anotaciones y flechas de las figuras.
+
+No aplicado:
+- Reemplazar las fórmulas por texto: el equipo las aprobó y definen las métricas.
+- Llamar "clean CF" al CF: el póster no muestra el CF oficial, y "clean" quedaría sin definir.
+- Cambiar "report once".
+- Agrandar la letra de las referencias: el bloque se pasaría de su alto.

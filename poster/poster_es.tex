@@ -1,0 +1,254 @@
+% G5 poster, IIC3633 Recommender Systems 2026-2 (PUC Chile). Spanish version, for the poster
+% session in Chile. The English version (poster.tex) matches the paper; both carry the same
+% numbers and layout. Plan: docs/plan/poster.md. Build: lualatex poster_es.tex (from poster/).
+% Spanish conventions follow docs/report_style.md: decimal comma, thousands dot, percent
+% without space, intervals as [a; b], English terms in italics.
+% Theme adapted from Gemini (github.com/anishathalye/gemini, MIT).
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[size=custom,width=118.9,height=84.1,scale=1.0]{beamerposter}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands,es-noquoting]{babel}
+\usetheme{g5}
+\usecolortheme{g5}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{qrcode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+
+\showguidesfalse       % true outlines each block's area while laying out
+
+% ====================
+% Column widths and block heights (plan section 4)
+% ====================
+
+\newlength{\leftcolwidth}   \setlength{\leftcolwidth}{0.30\usablewidth}
+\newlength{\centercolwidth} \setlength{\centercolwidth}{0.40\usablewidth}
+\newlength{\rightcolwidth}  \setlength{\rightcolwidth}{0.30\usablewidth}
+
+\newlength{\twoblockspace}   \setlength{\twoblockspace}{\usableheight-\blockgap}
+\newlength{\threeblockspace} \setlength{\threeblockspace}{\usableheight-2\blockgap}
+
+\newlength{\hcontext}     \setlength{\hcontext}{0.45\twoblockspace}
+\newlength{\hdata}        \setlength{\hdata}{0.55\twoblockspace}
+\newlength{\hmethod}      \setlength{\hmethod}{0.545\twoblockspace}
+\newlength{\hresults}     \setlength{\hresults}{0.455\twoblockspace}
+\newlength{\hanalysis}    \setlength{\hanalysis}{0.51\threeblockspace}
+\newlength{\hconclusions} \setlength{\hconclusions}{0.315\threeblockspace}
+\newlength{\hreferences}  \setlength{\hreferences}{0.175\threeblockspace}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+\newcommand{\margincolumn}{\begin{column}{\postermargin}\end{column}}
+
+% ====================
+% Header and footer
+% ====================
+
+% The title states the main finding: 0.454 / 0.286 - 1 = +59 % MRR on test
+% (results/v3_test.csv, "Weighted blend, free weights + fixed soft (A)" against "LR (official)").
+\title{Filtro por actividad y mezcla con perfiles dinámicos\\ de ofertas: 59\% más MRR que la regresión logística}
+\author{Rodrigo Rencoret, Andrés Sánchez, Felipe Vidal}
+\institute{PUC Chile \quad·\quad IIC3633 Sistemas Recomendadores 2026-2}
+
+% UC seal on a white tile. poster/logo-uc.pdf is not versioned (*.pdf is ignored): copy it from
+% the course repo, posters/plantillas y ejemplos/latex-poster-v2.zip, latex-poster/images/LogoUC.pdf,
+% cropped to the seal (docs/plan/poster.md, Sec. 8). Without it, a placeholder keeps the space.
+\logoleft{\IfFileExists{logo-uc.pdf}
+  {\tikz\node[fill=white, rounded corners=0.5cm, inner sep=0.45cm]
+     {\includegraphics[height=8.6cm]{logo-uc.pdf}};}
+  {{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{2pt}%
+    \fcolorbox{white}{g5navy}{\parbox[c][7cm][c]{7cm}{\centering\large Logo UC}}}}}
+
+\setfooter
+  {% dark modules on a white tile: an inverted (white-on-navy) QR code fails on some phones
+   $\vcenter{\hbox{{\setlength{\fboxsep}{0.2cm}\colorbox{white}{\color{g5navy}%
+     \qrcode[height=2.2cm]{https://github.com/fvidalf/jth-recsys}}}}}$\hspace{1cm}%
+   $\vcenter{\hbox{Código y resultados\enspace\href{https://github.com/fvidalf/jth-recsys}{github.com/fvidalf/jth-recsys}}}$}
+  {IIC3633 Sistemas Recomendadores 2026-2}
+  {Grupo 5}
+
+% ====================
+% Body
+% ====================
+
+\begin{document}
+\begin{frame}[t]
+\posterbodystart
+\begin{columns}[t]
+\margincolumn
+
+% -------- Left column --------
+\begin{column}{\leftcolwidth}
+  % Sources: Romero et al. [1] for the first paragraph, notebook v3 (main,
+  % scripts/02_resultados_finales_v3.ipynb) Sec. 1.3 for coverage and history, Sec. 2.2 for LR vs CF.
+  \begin{posterblock}{\hcontext}{Motivación}
+    \textbf{Recomendamos ofertas a candidatos} en JTH [1], siete años de procesos de selección
+    en Francia. Ofertas y candidatos duran pocas semanas, así que la mayoría de los candidatos llega sin historial. Además, el tiempo domina la relevancia,
+    pues sin variables temporales el mejor modelo del paper, la regresión logística (LR), cae de
+    0,283 a 0,031 de MRR [1].
+
+    Buscamos \textbf{superar a LR con el protocolo del paper} y medir cuánto aporta cada parte.
+    Tres patrones de validación definen esas partes y las preguntas.
+
+    \observation{El \stat{87\%} de las ofertas relevantes tuvo un proceso en los 30 días previos,
+      ventana que contiene al 2\% del catálogo.}
+      {Q1}{¿Filtrar ofertas por actividad reciente ayuda a todos los modelos?}
+    \observation{El filtrado colaborativo obtiene \stat{0,037} de MRR en candidatos nuevos,
+      frente a 0,350 de LR, pero gana en los que tienen historial.}
+      {Q2}{¿Mezclar modelos suma sobre el filtro?}
+    \observation{El \stat{90\%} de las ofertas relevantes ya tiene historial, frente al 34\% de
+      los candidatos.}
+      {Q3}{¿Suma a la mezcla un modelo de los candidatos recientes de cada oferta?}
+  \end{posterblock}
+  \vspace{\blockgap}
+  % Sources: notebook v3 Sec. 1.1 (counts, periods, P1/P2 queries), Sec. 8 (38.3 % warm in test);
+  % 8,458 test processes and 8,341 queries: docs/plan/paper.md, item 8.
+  \begin{posterblock}{\hdata}{Datos y protocolo}
+    JTH registra 42.288 procesos entre 37.554 candidatos y 6.011 ofertas. Usamos la partición
+    temporal oficial, con validación al final del entrenamiento, y para test reentrenamos con
+    todo el entrenamiento.
+
+    \vspace{0.3em}
+    \begin{center}
+    \setlength{\tabcolsep}{0.45em}%
+    \begin{tabular}{@{}l r@{\;--\;}l r l@{}}
+      \toprule
+      Bloque & \multicolumn{2}{l}{Período} & Consultas & Uso \\
+      \midrule
+      Entrenamiento & mar 2018 & jul 2023 & 29.396 & ajustar modelos \\
+      Validación P1 & jul 2023 & dic 2023 &  2.098 & elegir parámetros \\
+      Validación P2 & dic 2023 & mar 2024 &  2.110 & comparar sistemas \\
+      Test          & mar 2024 & abr 2025 &  8.341 & reportar una vez \\
+      \bottomrule
+    \end{tabular}
+    \end{center}
+    \vspace{0.3em}
+
+    Una \textbf{consulta} es un par $q=(c,t)$ de un candidato $c$ y un día $t$ en que $c$ inicia
+    un proceso, y la oferta de ese proceso es el ítem relevante $j^{*}_{q}$. Si $c$ inicia
+    varios ese día, el evaluador oficial conserva uno, así que 8.458 procesos de test dan 8.341
+    consultas. Para cada consulta, un modelo ordena las ofertas creadas hasta $t$, el conjunto
+    $J_t$, usando solo interacciones anteriores a $t$, y conserva sus primeras 1.000. Si $r_q$
+    es la posición de $j^{*}_{q}$ en esa lista, las métricas son
+    \[
+      \mathrm{MRR}=\frac{1}{|Q|}\sum_{q\in Q}\frac{1}{r_q},
+      \qquad
+      \mathrm{nDCG@10}=\frac{1}{|Q|}\sum_{q\,:\,r_q\le 10}\frac{1}{\log_2(1+r_q)}.
+    \]
+    Comparamos cada sistema con LR por separado en candidatos \textbf{con historial}, que
+    tuvieron un proceso antes de $t$, y \textbf{nuevos}, el 62\% de las consultas de test.
+
+    Los intervalos de 95\% remuestrean semanas completas, pues consultas cercanas no son
+    independientes, y los de diferencias son pareados.
+  \end{posterblock}
+\end{column}
+
+\separatorcolumn
+
+% -------- Center column --------
+\begin{column}{\centercolwidth}
+  % Sources: notebook v3 final Sec. 3 (filters), Sec. 4 (profile, GRU),
+  % Sec. 5 (blend families), results/v3_frozen.json (final system).
+  \begin{posterblock}{\hmethod}{Método}
+    Cada etapa y las alternativas que comparamos. Las estrellas marcan el sistema final.
+
+    \input{fig_method_es}
+
+    Puntuamos ofertas con regresión logística (LR), filtrado colaborativo (CF), TF-IDF y dos
+    modelos de los candidatos recientes de cada oferta. El perfil dinámico es el coseno entre un
+    candidato y el vector TF-IDF promedio de los candidatos de la oferta en los últimos 30 días,
+    y el otro es un GRU secuencial [2].
+
+    La mezcla ponderada suma puntajes normalizados con pesos buscados en validación. La mezcla
+    por tramo busca pesos por cantidad de historial del candidato [3], y la aprendida usa
+    \textit{stacking} [4].
+
+    El filtro duro conserva solo ofertas con actividad reciente. El suave fijo reduce los
+    puntajes en forma exponencial con los días desde el último proceso de la oferta [5], y el
+    suave aprendido los pondera por la probabilidad estimada de que reciba un proceso nuevo.
+  \end{posterblock}
+  \vspace{\blockgap}
+  % Sources: results/v3_test.csv (final system and LR rows) and results/v3_test_ladders.csv
+  % (figure, see fig_results_ladder_es.tex). Notebook v3 final, Sec. 8.
+  \begin{posterblock}{\hresults}{Resultados}
+    \finding{En test, nuestro sistema final alcanza un MRR de \stat{0,454} [0,415; 0,496],
+      frente a \stat{0,286} de LR. La ganancia, \stat{+0,168} [0,143; 0,193], se mantiene en
+      candidatos con historial y nuevos.}
+
+    Agregar una parte a la vez muestra cuánto aporta cada una. CF ayuda solo a candidatos con
+    historial, pues los nuevos no tienen, y el perfil dinámico es el que más suma, sobre todo
+    en candidatos nuevos.
+
+    \input{fig_results_ladder_es}
+
+    {\usebeamerfont{caption}\color{g5text!85}Test, 8.341 consultas. Desde CF, cada escalón mezcla
+      un modelo más con el anterior, con su peso elegido en validación, y luego aplica el mismo
+      filtro fijo. Los intervalos son pareados contra el escalón anterior. El sistema final elige
+      sus cuatro pesos juntos en validación, no uno a la vez. Su nDCG@10 es 0,494, frente a 0,327
+      de LR.\par}
+  \end{posterblock}
+\end{column}
+
+\separatorcolumn
+
+% -------- Right column --------
+\begin{column}{\rightcolwidth}
+  % Sources: results/v3_filters_all_references.csv (figure, see fig_filters_es.tex; notebook v3
+  % Sec. 3), results/v3_test.csv ("Activity only (fixed)" 0.075, "TF-IDF + fixed soft" 0.349)
+  % and results/v3_test_ladders.csv ("LR + learned soft" against "LR + fixed soft").
+  \begin{posterblock}{\hanalysis}{Análisis}
+    En validación P2, el filtro suave fijo sube el MRR de los seis modelos de referencia, y
+    TF-IDF es el que más gana.
+
+    \input{fig_filters_es}
+
+    {\usebeamerfont{caption}\color{g5text!85}Validación P2, parámetros del filtro elegidos en
+      P1. El filtro duro, no dibujado, queda bajo el suave fijo en todos los modelos.\par}
+
+    El filtro por sí solo no explica esta ganancia. En test, ordenar solo por actividad llega a
+    0,075, frente a 0,349 de TF-IDF con el mismo filtro.
+
+    Aprender el filtro no supera al decaimiento fijo en LR, con +0,005 [$-$0,001; 0,011] en
+    test. Un GRU secuencial quedó bajo el perfil dinámico en validación, un resultado
+    preliminar, así que el perfil entró a la mezcla.
+  \end{posterblock}
+  \vspace{\blockgap}
+  % Sources: results/v3_test_ladders.csv (TF-IDF -> TF-IDF + fixed soft: +0.303) and
+  % results/v3_test.csv ("Profile + fixed soft" 0.441). Notebook v3 final, Sec. 8.
+  \begin{posterblock}{\hconclusions}{Conclusiones y trabajo futuro}
+    \qanswer{Q1}{Filtrar por actividad reciente mejora todos los modelos que probamos, y es lo
+      que vuelve útil al contenido (TF-IDF gana +0,303 en test).}
+    \qanswer{Q2}{Mezclar suma sobre el filtro. CF ayuda solo a candidatos con historial,
+      mientras que TF-IDF y el perfil también ayudan a los nuevos.}
+    \qanswer{Q3}{El perfil dinámico es el mejor modelo individual (0,441 en test con filtro
+      fijo) y el que más suma, sobre todo en candidatos nuevos.}
+
+    No se observa si una oferta sigue abierta, así que la actividad reciente es solo un
+    sustituto. Estas cifras vienen de la segunda corrida de test del proyecto, y así lo
+    declaramos. Luego reevaluaremos el GRU y probaremos \textit{boosting} sobre las mismas
+    señales.
+  \end{posterblock}
+  \vspace{\blockgap}
+  % All entries verified: references/recsys.bib (romero_jth_2026, jahrer_combining_2010,
+  % ding_time_2005) and references/revision.bib (hidasi_session-based_2016,
+  % sill_feature-weighted_2009).
+  \begin{posterblock}{\hreferences}{Referencias}
+    {\scriptsize\raggedright\setlength{\parskip}{0.3em}
+    [1] J. Romero, Y. Millet, E. Behar. JTH: A dataset for evaluating cold-start and temporal
+    dynamics in job recommendation. RecSys, 2026.\par
+    [2] B. Hidasi et al. Session-based recommendations with recurrent neural networks. ICLR, 2016.\par
+    [3] M. Jahrer et al. Combining predictions for accurate recommender systems. KDD, 2010.\par
+    [4] J. Sill et al. Feature-weighted linear stacking. arXiv:0911.0460, 2009.\par
+    [5] Y. Ding, X. Li. Time weight collaborative filtering. CIKM, 2005.\par}
+  \end{posterblock}
+\end{column}
+
+\margincolumn
+\end{columns}
+\end{frame}
+\end{document}

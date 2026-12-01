@@ -16,7 +16,6 @@
 \usepackage{qrcode}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,shapes.geometric}
-\usepackage{lipsum}   % placeholder text, template only
 
 \showguidesfalse       % true outlines each block's area while laying out
 
@@ -33,11 +32,11 @@
 
 \newlength{\hcontext}     \setlength{\hcontext}{0.45\twoblockspace}
 \newlength{\hdata}        \setlength{\hdata}{0.55\twoblockspace}
-\newlength{\hmethod}      \setlength{\hmethod}{0.60\twoblockspace}
-\newlength{\hresults}     \setlength{\hresults}{0.40\twoblockspace}
-\newlength{\hanalysis}    \setlength{\hanalysis}{0.55\threeblockspace}
-\newlength{\hconclusions} \setlength{\hconclusions}{0.30\threeblockspace}
-\newlength{\hreferences}  \setlength{\hreferences}{0.15\threeblockspace}
+\newlength{\hmethod}      \setlength{\hmethod}{0.545\twoblockspace}
+\newlength{\hresults}     \setlength{\hresults}{0.455\twoblockspace}
+\newlength{\hanalysis}    \setlength{\hanalysis}{0.51\threeblockspace}
+\newlength{\hconclusions} \setlength{\hconclusions}{0.315\threeblockspace}
+\newlength{\hreferences}  \setlength{\hreferences}{0.175\threeblockspace}
 
 \newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
 \newcommand{\margincolumn}{\begin{column}{\postermargin}\end{column}}
@@ -46,17 +45,26 @@
 % Header and footer
 % ====================
 
-\title{Title placeholder set in Raleway at one hundred points,\\ long enough to need a second line}
+% The title states the main finding: 0.454 / 0.286 - 1 = +59 % MRR on test
+% (results/v3_test.csv, "Weighted blend, free weights + fixed soft (A)" against "LR (official)").
+\title{Activity filtering and a blend with dynamic job profiles\\ beat logistic regression by 59\,\% in job recommendation}
 \author{Rodrigo Rencoret, Andrés Sánchez, Felipe Vidal}
 \institute{PUC Chile \quad·\quad IIC3633 Recommender Systems 2026-2}
 
-% UC logo pending: placeholder box keeps its space.
-\logoleft{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{2pt}%
-  \fcolorbox{white}{g5navy}{\parbox[c][7cm][c]{7cm}{\centering\large UC logo}}}}
+% UC seal on a white tile. poster/logo-uc.pdf is not versioned (*.pdf is ignored): copy it from
+% the course repo, posters/plantillas y ejemplos/latex-poster-v2.zip, latex-poster/images/LogoUC.pdf,
+% cropped to the seal (docs/plan/poster.md, Sec. 8). Without it, a placeholder keeps the space.
+\logoleft{\IfFileExists{logo-uc.pdf}
+  {\tikz\node[fill=white, rounded corners=0.5cm, inner sep=0.45cm]
+     {\includegraphics[height=8.6cm]{logo-uc.pdf}};}
+  {{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{2pt}%
+    \fcolorbox{white}{g5navy}{\parbox[c][7cm][c]{7cm}{\centering\large UC logo}}}}}
 
 \setfooter
-  {$\vcenter{\hbox{\qrcode[height=2.2cm]{https://github.com/fvidalf/jth-recsys}}}$\hspace{1cm}%
-   $\vcenter{\hbox{\href{https://github.com/fvidalf/jth-recsys}{github.com/fvidalf/jth-recsys}}}$}
+  {% dark modules on a white tile: an inverted (white-on-navy) QR code fails on some phones
+   $\vcenter{\hbox{{\setlength{\fboxsep}{0.2cm}\colorbox{white}{\color{g5navy}%
+     \qrcode[height=2.2cm]{https://github.com/fvidalf/jth-recsys}}}}}$\hspace{1cm}%
+   $\vcenter{\hbox{Code and results:\enspace\href{https://github.com/fvidalf/jth-recsys}{github.com/fvidalf/jth-recsys}}}$}
   {IIC3633 Recommender Systems 2026-2}
   {Group 5}
 
@@ -88,7 +96,7 @@
       {Q1}{Does filtering jobs by recent activity help every model?}
     \observation{Collaborative filtering scores \stat{0.037} MRR on new candidates, against 0.350
       for LR, but wins on candidates seen before.}
-      {Q2}{Does blending the two add to the filter?}
+      {Q2}{Does blending models add to the filter?}
     \observation{\stat{90\,\%} of relevant jobs already have history, against 34\,\% of
       candidates.}
       {Q3}{Does a model built from each job's recent candidates add to the blend?}
@@ -117,7 +125,9 @@
     \vspace{0.3em}
 
     A \textbf{query} is a pair $q=(c,t)$ of a candidate $c$ and a day $t$ on which $c$ starts a
-    process. The job of that process is the relevant item $j^{*}_{q}$. For each query, a model
+    process. The job of that process is the relevant item $j^{*}_{q}$. When $c$ starts several
+    processes that day, the official evaluator keeps one, so 8,458 test processes give 8,341
+    queries. For each query, a model
     ranks the jobs created by then, $J_t=\{\,j : \mathrm{created}(j)\le t\,\}$, using only
     interactions before $t$, and keeps its top 1,000. If $r_q$ is the rank of $j^{*}_{q}$ in
     that list, the two metrics are
@@ -126,12 +136,11 @@
       \qquad
       \mathrm{nDCG@10}=\frac{1}{|Q|}\sum_{q\,:\,r_q\le 10}\frac{1}{\log_2(1+r_q)}.
     \]
-    We compute them for every system and compare each system with LR, separately for \textbf{warm}
-    candidates, who had a process before $t$, and \textbf{new} ones, who make up 62\,\% of test
-    queries.
+    We compare every system with LR, separately for \textbf{warm} candidates, who had a process
+    before $t$, and \textbf{new} ones, 62\,\% of test queries.
 
-    Each 95\,\% interval compares two systems on the same queries. It resamples whole weeks
-    instead of single queries, because queries close in time are not independent.
+    All 95\,\% intervals resample whole weeks, since nearby queries are not independent, and
+    intervals on a difference pair the same queries.
   \end{posterblock}
 \end{column}
 
@@ -142,30 +151,42 @@
   % Sources: notebook v3 final Sec. 3 (filters), Sec. 4 (profile, GRU),
   % Sec. 5 (blend families), results/v3_frozen.json (final system).
   \begin{posterblock}{\hmethod}{Method}
-    The figure shows each stage of our pipeline and the alternatives we compared in it. Stars
-    mark the final system, chosen on validation.
+    Each stage of our pipeline, with the alternatives we compared. Stars mark the final system.
 
     \input{fig_method}
 
-    Besides the paper's logistic regression (LR), we score jobs with collaborative filtering
-    (CF), TF-IDF, and two models of each job's recent candidates: the dynamic job profile, which
-    averages them, and a sequential GRU.
+    We score jobs with logistic regression (LR), collaborative filtering (CF),
+    TF-IDF, and two models of each job's recent candidates: the dynamic job profile, the cosine
+    between a candidate and the mean TF-IDF vector of the job's candidates from the last 30
+    days, and a sequential GRU [2].
 
-    The weighted blend adds the normalized scores $\tilde s_m$ with weights searched on
-    validation. The blend by history bin searches one set of weights per amount of candidate
-    history, and the learned blend fits them by stacking.
+    The weighted blend adds normalized scores with weights searched on validation. The blend by
+    history bin searches one set per amount of candidate history [3], and the learned blend
+    stacks them [4].
 
-    The activity filter penalizes each job by the days since its last process, $\Delta(j,t)$, so
-    the final system scores job $j$ as
-    \[
-      \mathrm{score}(c,j,t)=
-      \underbrace{\log\Big(\sum_{m} w_m\,\underbrace{\tilde s_m(c,j,t)}_{\textcolor{g5blue}{\text{model}}}\Big)}_{\textcolor{g5teal}{\text{blend}}}
-      \;-\;\underbrace{r\,\Delta(j,t)}_{\textcolor{g5purple}{\text{filter}}}.
-    \]
+    The hard filter keeps only recently active jobs. The fixed soft filter decays scores
+    exponentially with the days since the job's last process [5], and the learned soft one
+    weights them by the job's estimated probability of a new process.
   \end{posterblock}
   \vspace{\blockgap}
+  % Sources: results/v3_test.csv (final system and LR rows) and results/v3_test_ladders.csv
+  % (figure, see fig_results_ladder.tex). Notebook v3 final, Sec. 8.
   \begin{posterblock}{\hresults}{Results}
-    \lipsum[6][1-6]
+    \finding{On test, our final system reaches an MRR of \stat{0.454} [0.415, 0.496], against
+      \stat{0.286} for LR. The gain, \stat{+0.168} [0.143, 0.193], holds for warm and new
+      candidates alike.}
+
+    Adding one part at a time shows what each one contributes. CF helps only warm candidates,
+    since new ones have no history, and the dynamic job profile adds the most, mainly to new
+    candidates.
+
+    \input{fig_results_ladder}
+
+    {\usebeamerfont{caption}\color{g5text!85}Test, 8,341 queries. From CF on, each step blends
+      one more model into the previous one, with its weight chosen on validation, and then
+      applies the same fixed filter. Intervals are paired against the previous step. The final
+      system chooses all four weights jointly on validation instead of one at a time. Its
+      nDCG@10 is 0.494, against 0.327 for LR.\par}
   \end{posterblock}
 \end{column}
 
@@ -173,23 +194,52 @@
 
 % -------- Right column --------
 \begin{column}{\rightcolwidth}
+  % Sources: results/v3_filters_all_references.csv (figure, see fig_filters.tex; notebook v3
+  % Sec. 3), results/v3_test.csv ("Activity only (fixed)" 0.075, "TF-IDF + fixed soft" 0.349)
+  % and results/v3_test_ladders.csv ("LR + learned soft" against "LR + fixed soft").
   \begin{posterblock}{\hanalysis}{Analysis}
-    \lipsum[8][1-6]
+    On validation P2, the fixed soft filter raises MRR for all six reference models, and TF-IDF
+    gains the most.
 
-    {\usebeamerfont{caption}Caption placeholder at 24 points. \lipsum[9][1-2]\par}
+    \input{fig_filters}
+
+    {\usebeamerfont{caption}\color{g5text!85}Validation P2, filter parameters chosen on P1. The
+      hard filter, not drawn, stays below the fixed soft filter for every model.\par}
+
+    The filter alone does not explain this gain. On test, ranking only by activity reaches
+    0.075, against 0.349 for TF-IDF with the same filter.
+
+    Learning the filter does not beat the fixed decay on LR, +0.005 [$-$0.001, 0.011] on test. A
+    sequential GRU stayed below the dynamic job profile on validation, a preliminary result, so
+    the profile joined the blend.
   \end{posterblock}
   \vspace{\blockgap}
+  % Sources: results/v3_test_ladders.csv (TF-IDF -> TF-IDF + fixed soft: +0.303) and
+  % results/v3_test.csv ("Profile + fixed soft" 0.441). Notebook v3 final, Sec. 8.
   \begin{posterblock}{\hconclusions}{Conclusions and future work}
-    \lipsum[10][1-5]
+    \qanswer{Q1}{Filtering by recent activity improves every model we tried, and it is what
+      makes content useful (TF-IDF gains +0.303 on test).}
+    \qanswer{Q2}{Blending adds to the filter. CF helps only warm candidates, while TF-IDF and
+      the profile also help new ones.}
+    \qanswer{Q3}{The dynamic job profile is the best single model (0.441 on test with the fixed
+      filter) and adds the most to the blend, mainly for new candidates.}
+
+    Whether a job is still open is not observed, so recent activity is only a proxy. These test
+    numbers come from the project's second test run, which we disclose. Next, we will
+    re-evaluate the GRU and try a boosting model over the same signals.
   \end{posterblock}
   \vspace{\blockgap}
+  % All entries verified: references/recsys.bib (romero_jth_2026, jahrer_combining_2010,
+  % ding_time_2005) and references/revision.bib (hidasi_session-based_2016,
+  % sill_feature-weighted_2009).
   \begin{posterblock}{\hreferences}{References}
     {\scriptsize\raggedright\setlength{\parskip}{0.3em}
-    [1] J. Romero, Y. Millet, E. Behar. JTH: A Dataset for Evaluating Cold-Start and Temporal
-    Dynamics in Job Recommendation. RecSys '26, 910--914, 2026.\par
-    [2] Author C. Another placeholder reference title. Venue, 2010.\par
-    [3] Author D, Author E. A third placeholder reference. Journal, 2005.\par
-    [4] Author F et al. A fourth placeholder reference. Venue, 2016.\par}
+    [1] J. Romero, Y. Millet, E. Behar. JTH: A dataset for evaluating cold-start and temporal
+    dynamics in job recommendation. RecSys, 2026.\par
+    [2] B. Hidasi et al. Session-based recommendations with recurrent neural networks. ICLR, 2016.\par
+    [3] M. Jahrer et al. Combining predictions for accurate recommender systems. KDD, 2010.\par
+    [4] J. Sill et al. Feature-weighted linear stacking. arXiv:0911.0460, 2009.\par
+    [5] Y. Ding, X. Li. Time weight collaborative filtering. CIKM, 2005.\par}
   \end{posterblock}
 \end{column}
 
