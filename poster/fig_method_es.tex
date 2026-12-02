@@ -1,11 +1,13 @@
 % Spanish copy of fig_method.tex. Method diagram: one band per stage, top to bottom. Every box is an alternative we compared;
 % stars mark the final system (results/v3_frozen.json).
 \tikzset{
-  sbox/.style={rounded corners=5pt, align=center, minimum height=1.7cm, inner sep=0.25cm,
+  sbox/.style={rounded corners=5pt, align=center, minimum height=1.5cm, inner sep=0.25cm,
                line width=2.4pt, font=\small\bfseries},
-  model/.style={sbox, draw=g5blue, fill=g5blue!16, minimum width=6.2cm, minimum height=2.3cm},
-  blend/.style={sbox, draw=g5teal, fill=g5teal!16, minimum width=10.5cm},
-  filt/.style={sbox, draw=g5purple, fill=g5purple!16, minimum width=10.5cm},
+  % same text height and depth in every one-line box, so labels share a baseline
+  oneline/.style={text height=1.7ex, text depth=0.45ex},
+  model/.style={sbox, oneline, draw=g5blue, fill=g5blue!16, minimum width=4.0cm},
+  blend/.style={sbox, oneline, draw=g5teal, fill=g5teal!16, minimum width=9.4cm},
+  filt/.style={sbox, oneline, draw=g5purple, fill=g5purple!16, minimum width=9.4cm},
   io/.style={sbox, draw=g5navy, fill=white, minimum width=10cm, font=\small},
   stage/.style={anchor=west, align=left, font=\Raleway\small\bfseries},
   flow/.style={-{Stealth[length=0.6cm,width=0.5cm]}, line width=2.6pt, draw=g5text!60},
@@ -16,44 +18,55 @@
 {\centering
 \begin{tikzpicture}[x=1cm,y=1cm,font=\small]
   % stage bands
-  \fill[g5blue!8]    (0,-2.4) rectangle (43.5,-5.6);
-  \fill[g5teal!9]    (0,-6.4) rectangle (43.5,-9.0);
-  \fill[g5purple!8]  (0,-9.8) rectangle (43.5,-12.4);
+  % each band has a solid border in its stage color, so the arrows read as leaving the band
+  \filldraw[fill=g5blue!8,   draw=g5blue!45,   line width=2pt, rounded corners=0.6cm] (0,-2.3) rectangle (38.2,-4.6);
+  \filldraw[fill=g5teal!9,   draw=g5teal!45,   line width=2pt, rounded corners=0.6cm] (0,-5.3) rectangle (38.2,-7.6);
+  \filldraw[fill=g5purple!8, draw=g5purple!45, line width=2pt, rounded corners=0.6cm] (0,-8.3) rectangle (38.2,-10.6);
 
-  \node[stage, text=g5blue]   at (0.5,-4.0)  {Modelos de\\puntaje};
-  \node[stage, text=g5teal]   at (0.5,-7.7)  {Mezcla};
-  \node[stage, text=g5purple] at (0.5,-11.1) {Filtro por\\actividad};
-  \node[qtag] at (4.6,-7.7)  {Q2};
-  \node[qtag] at (6.4,-11.1) {Q1};
+  \node[stage, text=g5blue]   at (0.5,-3.45) {Modelos de\\puntaje};
+  \node[stage, text=g5teal]   at (0.5,-6.45) {Mezcla};
+  \node[stage, text=g5purple] at (0.5,-9.45) {Filtro por\\actividad};
+  \node[qtag] at (4.6,-6.45) {Q2};
+  \node[qtag] at (6.4,-9.45) {Q1};
 
-  \node[io] (q)   at (26.25,-0.85)  {consulta $q=(c,t)$, ofertas en $J_t$};
-  \node[io] (out) at (26.25,-13.95) {primeras 1.000, ordenadas};
+  % flow axis at the bands' center (x = 19.1)
+  \node[io] (q)   at (19.1,-0.85)  {consulta $q=(c,t)$, ofertas en $J_t$};
+  % bottom row: the output box and the score of the final system, centered as a whole on the
+  % flow axis. \botx is the output box's left edge: 19.1 minus half the row's width (measured).
+  \def\botx{6.68}
+  \node[io, minimum width=0pt, anchor=north west] (out) at (\botx,-11.3) {primeras 1.000,\\ ordenadas por score};
+  % no frame; the arrow points at the word "score" of the equation (its baseline + half x-height)
+  \node[anchor=west, inner sep=0.1cm, font=\footnotesize] (eq) at ([xshift=1.0cm,yshift=-0.2cm]out.east) {$\displaystyle \mathrm{score}(c,j,t)=\underbrace{\log\Big(\sum_{m} w_m\,\underbrace{\tilde s_m(c,j,t)}_{\textcolor{g5blue}{\text{cada modelo}}}\Big)}_{\textcolor{g5teal}{\text{mezcla}}}\;-\;\underbrace{r\,\Delta(j,t)}_{\textcolor{g5purple}{\text{filtro}}}$};
+  \draw[flow] ([yshift=0.25cm]eq.base west -| out.east) -- ([yshift=0.25cm]eq.base west);
+  \path let \p1=(out.west), \p2=(eq.east) in \pgfextra{\typeout{BOTROW width=\the\dimexpr\x2-\x1\relax}};
 
   % scoring models
-  \node[model] (lr)  at (12.25,-4.0) {Regresión\\logística};
-  \node[model] (cf)  at (19.25,-4.0) {Filtrado\\colaborativo};
-  \node[model] (tf)  at (26.25,-4.0) {TF-IDF};
-  \node[model] (pr)  at (33.25,-4.0) {Perfil dinámico\\de la oferta};
-  \node[model] (gru) at (40.25,-4.0) {GRU\\secuencial};
+  % short names (defined in the text); the figure introduces the abbreviations PD, FD, FSF and FSA
+  % that the text and tables use; the profile box is wider so its name fits on one line
+  \node[model] (lr)  at (9.5,-3.45)   {LR};
+  \node[model] (cf)  at (14.875,-3.45) {CF};
+  \node[model] (tf)  at (20.25,-3.45) {TF-IDF};
+  \node[model, minimum width=8.4cm] (pr) at (27.825,-3.45) {Perfil dinámico (PD)};
+  \node[model] (gru) at (35.4,-3.45)  {GRU};
   \foreach \m in {lr,cf,tf,pr} {\finalstar{\m}}
-  \node[qtag] at (36.75,-5.6) {Q3};
+  \node[qtag] at (32.71,-4.6) {Q3};
 
   % blend families
-  \node[blend] (bhist) at (14.55,-7.7) {Mezcla por tramo};
-  \node[blend] (bw)    at (26.25,-7.7) {Mezcla ponderada};
-  \node[blend] (blrn)  at (37.95,-7.7) {Mezcla aprendida};
+  \node[blend] (bhist) at (12.2,-6.45) {Por tramo};
+  \node[blend] (bw)    at (22.45,-6.45) {Ponderada};
+  \node[blend] (blrn)  at (32.7,-6.45) {Aprendida};
   \finalstar{bw}
 
   % activity filters
-  \node[filt] (fhard) at (14.55,-11.1) {Duro};
-  \node[filt] (ffix)  at (26.25,-11.1) {Suave fijo};
-  \node[filt] (flrn)  at (37.95,-11.1) {Suave aprendido};
+  \node[filt] (fhard) at (12.2,-9.45) {Duro (FD)};
+  \node[filt] (ffix)  at (22.45,-9.45) {Suave fijo (FSF)};
+  \node[filt] (flrn)  at (32.7,-9.45) {Suave aprendido (FSA)};
   \finalstar{ffix}
 
   % flow between stages
-  \draw[flow] (q.south)      -- (26.25,-2.4);
-  \draw[flow] (26.25,-5.6)   -- (26.25,-6.4);
-  \draw[flow] (26.25,-9.0)   -- (26.25,-9.8);
-  \draw[flow] (26.25,-12.4)  -- (out.north);
+  \draw[flow] (q.south)      -- (19.1,-2.3);
+  \draw[flow] (19.1,-4.6)   -- (19.1,-5.3);
+  \draw[flow] (19.1,-7.6)   -- (19.1,-8.3);
+  \draw[flow] (out.north |- 0,-10.6) -- (out.north);
 \end{tikzpicture}
 \par}

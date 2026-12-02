@@ -22,7 +22,7 @@
 \newlength{\sepwidth}       \setlength{\sepwidth}{2.5cm}    % between columns
 \newlength{\blockgap}       \setlength{\blockgap}{2.5cm}    % between blocks in a column
 \newlength{\posterheadheight}     \setlength{\posterheadheight}{12cm}
-\newlength{\posterfootheight}     \setlength{\posterfootheight}{3cm}
+\newlength{\posterfootheight}     \setlength{\posterfootheight}{0cm}    % no footer: the QR code is in the header
 \newlength{\usablewidth}
 \setlength{\usablewidth}{\paperwidth-2\postermargin-2\sepwidth}
 \newlength{\usableheight}
@@ -56,12 +56,12 @@
 \setmathfont{FiraMath-Regular.otf}
 \setmathrm{Lato}[Extension=.ttf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
 
-% Printed sizes (plan section 5): title 100, block title 50, text 28, caption 24, refs 20.
+% Printed sizes (plan section 5): title 100, block title 50, text 26, caption 24, refs 20.
 \renewcommand*{\tiny}{\fontsize{18pt}{22pt}\selectfont}
 \renewcommand*{\scriptsize}{\fontsize{20pt}{25pt}\selectfont}
 \renewcommand*{\footnotesize}{\fontsize{22pt}{27pt}\selectfont}
 \renewcommand*{\small}{\fontsize{24pt}{30pt}\selectfont}
-\renewcommand*{\normalsize}{\fontsize{28pt}{35pt}\selectfont}
+\renewcommand*{\normalsize}{\fontsize{26pt}{32.5pt}\selectfont}
 \renewcommand*{\large}{\fontsize{36pt}{44pt}\selectfont}
 \renewcommand*{\Large}{\fontsize{44pt}{54pt}\selectfont}
 \renewcommand*{\LARGE}{\fontsize{50pt}{60pt}\selectfont}
@@ -110,6 +110,10 @@
 \newcommand{\insertlogoleft}{}
 \newcommand{\logoleft}[1]{\renewcommand{\insertlogoleft}{#1}}
 \newlength{\logoboxwidth}\setlength{\logoboxwidth}{8cm}
+% right slot (QR code and repository link); its width is set with \headright
+\newcommand{\insertheadright}{}
+\newlength{\headrightwidth}\setlength{\headrightwidth}{0cm}
+\newcommand{\headright}[2]{\setlength{\headrightwidth}{#1}\renewcommand{\insertheadright}{#2}}
 \newcommand{\headsep@dot}{\quad·\quad}
 
 \setbeamertemplate{headline}{%
@@ -120,44 +124,27 @@
         \hspace*{\postermargin}%
         \parbox[c]{\logoboxwidth}{\centering\insertlogoleft}%
         \hspace*{\sepwidth}%
-        \parbox[c]{\paperwidth-2\postermargin-\logoboxwidth-\sepwidth}{%
+        \parbox[c]{\paperwidth-2\postermargin-\logoboxwidth-2\sepwidth-\headrightwidth}{%
           \raggedright
           {\usebeamerfont{headline title}\usebeamercolor[fg]{headline title}\inserttitle\par}%
           \vspace{0.7cm}%
           {\usebeamerfont{headline author}\usebeamercolor[fg]{headline author}%
            \insertauthor\headsep@dot\insertinstitute\par}%
         }%
+        \hspace*{\sepwidth}%
+        \parbox[c]{\headrightwidth}{\centering\insertheadright}%
         \hfill}%
       \vfill}%
   \end{beamercolorbox}%
 }
 
 % ====================
-% Footer: three slots (left, center, right)
+% Footer: none (the QR code and the repository link are in the header's right slot).
+% \setfooter is kept, with no effect, so older sources still compile.
 % ====================
 
-\newcommand{\footerleft}{}
-\newcommand{\footercenter}{}
-\newcommand{\footerright}{}
-\newcommand{\setfooter}[3]{%
-  \renewcommand{\footerleft}{#1}%
-  \renewcommand{\footercenter}{#2}%
-  \renewcommand{\footerright}{#3}}
-
-\setbeamertemplate{footline}{%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=\posterfootheight,dp=0pt]{headline}%
-    \vbox to \posterfootheight{%
-      \vfill
-      \usebeamerfont{footline}%
-      \hbox to \paperwidth{%
-        \hspace*{\postermargin}%
-        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][l]{$\vcenter{\hbox{\footerleft}}$}%
-        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][c]{$\vcenter{\hbox{\footercenter}}$}%
-        \makebox[\dimexpr(\paperwidth-2\postermargin)/3\relax][r]{$\vcenter{\hbox{\footerright}}$}%
-        \hspace*{\postermargin}}%
-      \vfill}%
-  \end{beamercolorbox}%
-}
+\newcommand{\setfooter}[3]{}
+\setbeamertemplate{footline}{}
 
 % ====================
 % Blocks: left-aligned title, thin accent rule, justified body
@@ -202,9 +189,17 @@
 \newcommand{\stat}[1]{{\bfseries\color{g5navy}#1}}
 \newcommand{\observation}[3]{%
   \par\vspace{0.5em}%
-  {\setlength{\parskip}{0.2em}\raggedright
-  #1\par
+  {\setlength{\parskip}{0.2em}\raggedright\leftskip=1.5cm
+  \noindent\llap{{\color{g5navy}\textbullet}\hspace{0.6cm}}#1\par
   \qtag{#2}\enspace\textit{#3}\par}}
+
+% Discussion point: \discpoint{Q1}{text} hangs the question tag in the margin, and
+% \discpoint{}{text} a navy bullet, with the same indent as \observation.
+\newcommand{\discpoint}[2]{%
+  \par\vspace{0.3em}%
+  {\setlength{\parskip}{0.2em}\leftskip=1.5cm
+  \noindent\llap{\if\relax\detokenize{#1}\relax{\color{g5navy}\textbullet}\hspace{0.6cm}%
+    \else\qtag{#1}\hspace{0.25cm}\fi}#2\par}}
 
 % ====================
 % Finding box: the main result in one or two sentences, light navy fill, orange left rule.
@@ -222,10 +217,13 @@
 % Answer to a question: \qanswer{Q1}{text}, tag on the left, text with a hanging indent.
 % ====================
 
+% The tag sits on the text baseline and hangs in the margin, with the same indent and spacing
+% as the discussion bullets (\discpoint), so every row lines up.
 \newcommand{\qanswer}[2]{%
-  \par\noindent
-  \begin{minipage}[t]{1.6cm}\vspace{0pt}\tikz\node[qtag]{#1};\end{minipage}%
-  \begin{minipage}[t]{\dimexpr\linewidth-1.6cm\relax}\vspace{0pt}\raggedright #2\end{minipage}\par}
+  \par\vspace{0.3em}%
+  {\setlength{\parskip}{0.2em}\leftskip=1.5cm
+  \noindent\llap{\tikz[baseline=(q.base)]\node[qtag, font=\scriptsize\bfseries,
+    minimum size=1.1cm] (q) {#1};\hspace{0.4cm}}#2\par}}
 
 % ====================
 % Fixed-height block: \begin{posterblock}{height}{title} ... \end{posterblock}
@@ -236,6 +234,25 @@
 
 \newif\ifshowguides
 \showguidesfalse
+
+% Continuation of the previous column's block: same fixed height, no title or rule.
+% \begin{postercont}{height} ... \end{postercont}
+\newenvironment{postercont}[1]{%
+  \setbox0=\vbox\bgroup\hsize=\linewidth\linewidth=\hsize
+  \begin{minipage}[t][#1][t]{\linewidth}%
+  \usebeamerfont{block body}\usebeamercolor[fg]{block body}%
+  \justifying\setlength{\parskip}{0.6em}%
+}{%
+  \par\end{minipage}%
+  \egroup
+  \ifshowguides
+    {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{1pt}%
+     \fcolorbox{g5guide}{white}{\box0}}%
+  \else
+    \box0
+  \fi
+  \par
+}
 
 \newenvironment{posterblock}[2]{%
   \def\posterblock@height{#1}%
