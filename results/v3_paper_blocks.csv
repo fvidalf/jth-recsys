@@ -1,0 +1,6 @@
+Block,Processes,"Queries (candidate, day)",From,To
+Reduced train,29599,29396,2018-03-09,2023-07-20
+Validation P1,2114,2098,2023-07-21,2023-12-13
+Validation P2,2117,2110,2023-12-14,2024-03-23
+Official train,33830,33604,2018-03-09,2024-03-23
+Official test,8458,8341,2024-03-23,2025-04-21

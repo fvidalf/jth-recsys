@@ -1,0 +1,36 @@
+Number,Value,Section
+Test queries with more than one process,102.0,1.2
+Test queries with more than one process (%),1.222874955041362,1.2
+Test processes not counted as relevant,117.0,1.2
+Relevant job kept by a 7-day activity window (%),77.21007604562737,1.3
+"Catalog kept by a 7-day activity window, median per day (%)",0.8682230368512445,1.3
+Relevant job kept by a 14-day activity window (%),83.93536121673004,1.3
+"Catalog kept by a 14-day activity window, median per day (%)",1.2621359223300972,1.3
+Relevant job kept by a 30-day activity window (%),87.4287072243346,1.3
+"Catalog kept by a 30-day activity window, median per day (%)",1.9256434699714013,1.3
+Relevant job kept by a 60-day activity window (%),88.85456273764258,1.3
+"Catalog kept by a 60-day activity window, median per day (%)",2.9706646862235426,1.3
+Relevant job kept by a 90-day activity window (%),89.11596958174906,1.3
+"Catalog kept by a 90-day activity window, median per day (%)",4.041944709246902,1.3
+Validation queries whose relevant job has no earlier process,430.0,1.3
+Validation queries whose relevant job has no earlier process (%),10.218631178707223,1.3
+"Validation queries: new candidate, job with history (%)",59.125475285171106,1.3
+"Validation queries: new candidate, job without history (%)",6.4638783269961975,1.3
+"Validation queries: warm candidate, job with history (%)",30.655893536121674,1.3
+"Validation queries: warm candidate, job without history (%)",3.7547528517110265,1.3
+"Jobs with job_category, reduced train cohort (%)",10.467233009708737,1.3
+"Jobs with job_category, validation cohort (%)",98.37728194726166,1.3
+Warm queries in validation (%),34.4106463878327,2.1
+"CF clean, MRR warm, whole validation",0.29695881291167653,2.2
+"CF clean, MRR cold, whole validation",0.0365298012486838,2.2
+"LR, MRR warm, whole validation",0.25093163332542423,2.2
+"LR, MRR cold, whole validation",0.35043791054265316,2.2
+Official CF catalog: jobs published by the last validation day (%),66.2663559777738,2.3
+Profile configurations,26.0,4.1
+Validation queries whose relevant job had an earlier process (%),89.78136882129277,4.1
+"Largest FWLS coefficient in absolute value (P1): −Δ (activity), constant",8.703402507105062,5.3
+LR fixed filter: half-life chosen on P1 (days),249.5329850015803,6
+TF-IDF fixed filter: half-life chosen on P1 (days),6.931471805599452,6
+"Shared filter rate, whole validation (per day)",0.00316227766,7
+"Shared filter half-life, whole validation (days)",219.19238444101245,7
+Configurations tried before the freeze,7476.0,7
