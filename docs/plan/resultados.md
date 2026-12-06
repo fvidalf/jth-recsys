@@ -368,9 +368,28 @@ P2 queda algo optimista por esa selección; test sigue limpio porque se congela 
 sistema final y la escalera van a test en la misma corrida, y la diferencia entre el último
 escalón y el sistema final mide cuánto gana rebalancear los pesos.
 
-## 7. Boosting (fuera del plan: trabajo futuro)
+## 7. Boosting (exploratorio, solo en validación)
 
-Decidido el 2026-11-30: no se construye y el paper lo declara como trabajo futuro. Respondería
+Cambio del 2026-12-06: se prueba de forma exploratoria, solo en validación (P1 para elegir, P2
+para comparar), sin compromiso de llevarlo a test ni al paper. Si vale la pena, el equipo
+decide si entra en la corrida final junto con las correcciones del GRU (`cierre_v3.md`,
+"Siguiente paso"), con una regla de entrada escrita antes de mirar P2.
+
+Resultado exploratorio (2026-12-06; rama `boosting-exploratorio` del worktree v3, notebook
+`scripts/03_boosting_exploratorio.ipynb`, módulo `src/jth/boosting.py`, pruebas en
+`tests/test_boosting.py`). Un XGBoost (objetivo logístico) reordena el top 200 de la mezcla A
+elegida en P1 (contiene la oferta relevante en el 98 % de las consultas). Se entrena con P1;
+profundidad y árboles se eligen dentro de P1 (2/3 para ajustar, 1/3 de control). Dos variantes
+sobre la misma tabla: completa (variables de la LR oficial, actividad, historial del candidato
+al estilo de Volkovs y los puntajes de LR, CF, TF-IDF y perfil) y pura (sin esos puntajes).
+MRR en P2: A 0,523; completa 0,596, +0,074 [+0,058; +0,092] (con historial +0,069, nuevos
++0,076); pura 0,524, +0,002 [−0,018; +0,022]. Completa menos pura: +0,072, casi todo en
+candidatos nuevos (+0,099). Con 5 semillas: completa 0,593 ± 0,004, pura 0,521 ± 0,006. La
+variable con más ganancia es el puntaje normalizado del perfil. Como referencia, la mezcla
+aprendida lineal (C), también entrenada en P1, queda en 0,499. Decisión (2026-12-06): no entra en la corrida final;
+el paper lo menciona en conclusiones o trabajo futuro (`paper.md`, ítem 13).
+
+Decisión anterior (2026-11-30): no se construye y el paper lo declara como trabajo futuro. Respondería
 si un solo modelo no lineal sobre atributos crudos (contenido, coincidencias, historial del
 candidato, actividad) iguala o supera al diseño por piezas, y sería la versión mejorada de la
 LR oficial (no lineal, con atributos que respetan el tiempo y con la actividad incluida). No es
@@ -491,5 +510,5 @@ Todas se generan desde el notebook, en inglés.
 
 ## 13. Pendiente de definir
 
-- Nada. Los hiperparámetros del modelo secuencial quedaron fijados en §5 y el boosting quedó
-  fuera (§7).
+- Nada. Los hiperparámetros del modelo secuencial quedaron fijados en §5. El boosting se
+  reabrió el 2026-12-06 como prueba exploratoria en validación (§7).

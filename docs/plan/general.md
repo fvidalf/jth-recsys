@@ -6,8 +6,8 @@ planes específicos, uno por parte:
 | Parte | Documento | Estado |
 |---|---|---|
 | Resultados finales (notebook v3) | [`resultados.md`](resultados.md) | Hecho (2026-11-30; [`cierre_v3.md`](cierre_v3.md)) |
-| Póster | [`poster.md`](poster.md) | Definido; se actualiza con los resultados del v3 |
-| Paper | [`paper.md`](paper.md) | Pendiente, con insumos ya decididos |
+| Póster | [`poster.md`](poster.md) | Hecho; presentado el 2026-12-03 |
+| Paper | [`paper.md`](paper.md) | Siguiente: acordar secciones, figuras, tablas y anexos; luego redactar |
 
 El plan fija el orden de las tareas, no fechas. Cada decisión de diseño acordada está en el
 plan de la parte que le corresponde. Si una decisión cambia, se actualiza aquí antes de
@@ -48,7 +48,8 @@ entre familias de mezcla con los cuatro componentes, modelo secuencial y descomp
 limpio, con un congelamiento nuevo, el notebook corrido completo desde 0 y una evaluación de
 test. El sistema final (mezcla ponderada de LR, CF, TF-IDF y el perfil con el filtro
 compartido) alcanza un MRR de 0,454 frente a 0,286 de LR, con una diferencia de +0,168
-[0,143; 0,193]. El GRU queda bajo el perfil, y el boosting quedó fuera, como trabajo futuro.
+[0,143; 0,193]. El GRU queda bajo el perfil. El boosting quedó fuera el 2026-11-30 y se
+reabrió el 2026-12-06 como prueba exploratoria, solo en validación.
 Las decisiones y cifras están en [`resultados.md`](resultados.md) y la lista de trabajo en
 [`cierre_v3.md`](cierre_v3.md).
 

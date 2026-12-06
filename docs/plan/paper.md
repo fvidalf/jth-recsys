@@ -88,14 +88,56 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
     al. 2023) se mencionan como alternativa descartada o trabajo futuro. Ver
     [`resultados.md`](resultados.md), §5.
 
-13. Boosting como trabajo futuro: un solo modelo no lineal sobre atributos crudos, siguiendo a
-    Volkovs et al. 2017, respondería si el diseño por piezas es necesario. Ver
-    [`resultados.md`](resultados.md), §7.
+13. Boosting: no entra al sistema ni a test (decisión del 2026-12-06, por tiempo y orden). Va en
+    conclusiones o trabajo futuro como evidencia mínima de que "podría ser": ejecutamos una
+    versión exploratoria de XGBoost solo en validación, con señales prometedoras de mejora, y no
+    la desarrollamos más. Cifras (P2, `scripts/03_boosting_exploratorio.ipynb`, rama
+    `boosting-exploratorio`; detalle en [`resultados.md`](resultados.md), §7):
+    - Diseño: reordena el top 200 de la mezcla A elegida en P1 (contiene la oferta relevante en
+      el 98 % de las consultas), entrenado con P1, con profundidad y árboles elegidos dentro de
+      P1. Variante completa: variables de la LR oficial, actividad de la oferta, historial del
+      candidato al estilo de Volkovs et al. 2017 y los puntajes de LR, CF, TF-IDF y perfil.
+      Variante pura: sin esos puntajes.
+    - MRR P2: mezcla A 0,523; completa 0,596, +0,074 [+0,058; +0,092] (con historial +0,069,
+      nuevos +0,076); pura 0,524, +0,002 [−0,018; +0,022]. Con 5 semillas: completa
+      0,593 ± 0,004, pura 0,521 ± 0,006. La mezcla aprendida lineal (C), también entrenada en
+      P1, queda en 0,499.
+    - Lectura: una capa no lineal sobre nuestras piezas promete una ganancia del tamaño del
+      mayor escalón de la escalera. Sin nuestros puntajes no supera a la mezcla, y la diferencia
+      completa menos pura (+0,072) se concentra en candidatos nuevos (+0,099), lo que respalda el
+      diseño por piezas, en especial el perfil (la variable con más ganancia).
+    - Advertencias para el texto: es solo validación, sin test; el pool viene de la mezcla en
+      ambas variantes; no compite con el sistema final.
+    - Para que el paper pueda citarlo, el notebook exploratorio y su módulo deben quedar en el
+      repositorio (commit pendiente).
 14. Ensambles: se declara el mecanismo de cada uno y su grilla (paso 0,05). La escalera
     anidada mide el aporte de cada componente; el sistema final se elige en P2 entre la mezcla
     ponderada con pesos libres, la mezcla por historial, la mezcla aprendida y el último
     escalón. Ver [`resultados.md`](resultados.md), §6.
 
+15. Discusión: se amplía respecto del póster, que tenía 5 puntos ("por qué vemos los resultados
+    que vemos": CF aporta en candidatos con historial, el perfil en los nuevos, el filtro vuelve
+    útil al contenido, etc.). Se decide si bastan esos 5 o hacen falta más, y cada punto va con
+    más detalle y con su cifra respaldada en un CSV del notebook (decisión del 2026-12-06).
+16. Comentarios de la sesión de pósters (2026-12-03). Se cubren en el contenido, no como
+    sección aparte. El único comentario del profesor: el desempeño frente a JTH es muy bueno,
+    pero el proyecto parece relativamente simple. Respuesta que dimos, y que el profesor
+    aceptó: JTH es un dataset nuevo y lo más avanzado que se había probado sobre él era la
+    regresión logística. Preferimos mantenernos cerca de los principios y metodologías del
+    curso, guiados por las señales del propio dataset (el tiempo domina) y por los próximos
+    pasos que proponen los autores. El paper debe dejar ese argumento claro (introducción y
+    discusión).
+17. Contexto de la recomendación laboral, pedido en las entregas anteriores: por qué es
+    distinta (ofertas y candidatos de vida corta, cold-start permanente, matriz muy dispersa) y
+    trabajos recientes de recomendación de empleo y cold-start (feedback de la propuesta;
+    secciones B1 y B2 de `docs/revision_bibliografica.md`).
+18. Las figuras del póster se dibujaron en TikZ con valores de los CSV versionados, no desde el
+    notebook. Se acepta así (decisión del 2026-12-06).
+
 ## Por definir
 
-Plantilla concreta, estructura, reparto del trabajo y orden de redacción.
+Lo primero que hace la sesión del paper (paper-jth), antes de redactar y sin alargarlo, porque
+el póster y los resultados ya listos lo facilitan: acordar con el usuario las secciones del
+paper, qué figuras y tablas van en cada una y cuáles van en anexos, y a grandes rasgos los
+puntos de cada sección. Después: plantilla concreta, reparto del trabajo y orden de
+redacción.
