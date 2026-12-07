@@ -1,0 +1,1005 @@
+%% Final paper (H3), group 5, IIC3633 Recommender Systems 2026-2, PUC Chile.
+%% Template: acmart v2.22 from CTAN (ctan.org/pkg/acmart), started from its sample sigconf.tex
+%% (kept as sigconf-sample-ctan.tex). The `nonacm` option drops the ACM copyright block,
+%% reference format and conference footers. The \DocumentMetadata block of the sample (tagged
+%% PDF) is left out.
+%%
+%% Numbers: every number comes from a tracked CSV or from an output of notebook v3
+%% (scripts/02_resultados_finales_v3.ipynb), and the comment next to each table or paragraph
+%% names it. Numbers come from the final run of notebook v3 (freeze d60d7a8, branch
+%% resultados-v3-cierre), mostly through results/v3_paper_*.csv and results/v3_paper_numbers.csv.
+%% Build: latexmk -pdf main.tex (from paper/).
+\documentclass[sigconf,nonacm]{acmart}
+
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\graphicspath{{../figures/}}
+
+\definecolor{g5blue}{HTML}{3C78B4}
+\definecolor{g5teal}{HTML}{2A9D8F}
+\definecolor{g5purple}{HTML}{7D5BA6}
+\definecolor{g5orange}{HTML}{E07A1F}
+
+
+% Confidence interval in tables, in a smaller font.
+\newcommand{\ci}[1]{{\scriptsize[#1]}}
+
+\newcommand{\repo}{\url{https://github.com/fvidalf/jth-recsys}}
+
+\settopmatter{printacmref=false}
+
+\begin{document}
+
+\title{Exploiting Job Activity and Job-Side History for Cold-Start Job Recommendation on JTH}
+
+\author{Rodrigo Rencoret}
+\author{Andr\'es S\'anchez}
+\author{Felipe Vidal}
+\affiliation{%
+  \institution{Pontificia Universidad Cat\'olica de Chile}
+  \city{Santiago}
+  \country{Chile}}
+\renewcommand{\shortauthors}{Rencoret, S\'anchez and Vidal}
+
+% Sources: Romero et al. (lifetimes), results/v3_test.csv (final system, LR).
+\begin{abstract}
+Job recommendation differs from most recommendation settings because jobs stay open for a few
+weeks and candidates are active for a few days. Most candidates therefore arrive without history,
+and relevance depends strongly on time. On JTH, a recent dataset of recruiter-curated hiring
+processes, the best candidate-to-job model reported by its authors is a logistic regression (LR).
+We build a system that blends LR with collaborative filtering, a TF-IDF content model and a
+dynamic job profile that describes each job by its recent candidates. The system also penalizes
+jobs by their days without activity. We follow the official split and evaluator, choose every
+parameter on validation and freeze the configuration before evaluating on test. The system
+reaches a mean reciprocal rank (MRR) of 0.454 against 0.286 for our re-run of LR, a difference of
++0.168 (95\% CI [0.143, 0.193]). Ablations that add one component at a time show that the activity
+filter improves every scoring model evaluated on test and that each blended model adds where it has signal.
+Collaborative filtering helps candidates with history, while TF-IDF and the job profile help mostly
+new candidates. The job profile is both the strongest single model and the largest gain, and
+a recurrent model over each job's candidates stays below it. Code and results are available
+at \repo.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10002951.10003317.10003347.10003350</concept_id>
+  <concept_desc>Information systems~Recommender systems</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10002951.10003317.10003338.10003343</concept_id>
+  <concept_desc>Information systems~Learning to rank</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Information systems~Recommender systems}
+\ccsdesc[300]{Information systems~Learning to rank}
+
+\keywords{job recommendation, cold start, temporal dynamics, hybrid recommender systems}
+
+\maketitle
+
+%% ---------------------------------------------------------------------------------------------
+\section{Introduction}
+
+% Sources: Romero et al. [JTH paper], Sec. 1 (median lifetimes), Sec. 4.1 (models evaluated) and
+% Sec. 4.2 (LR without time features, time decay, synergy of signals, sequence-aware models).
+% Notebook v3: Sec. 1.3 (coverage of a 30-day window: 87.43 %, median catalog share 1.93 %),
+% Sec. 2.2 (clean CF and LR on validation, warm and cold), Sec. 2.1 (34.4 % warm validation
+% queries), Sec. 4.1 (89.8 % of relevant jobs with an earlier process).
+Recommending jobs to candidates is unlike recommending movies or products. A job posting stays
+open for a few weeks and a candidate looks for work for a few days. On the JTH platform the median
+lifetime is 25 days for a job and 10 days for a candidate~\cite{romero_jth_2026}. Most candidates are therefore new when
+they are evaluated, the interaction matrix is very sparse, and cold start is the norm. JTH, a
+dataset released by \citet{romero_jth_2026}, records seven years of hiring processes curated by
+recruiters in France, with day-level dates and the profiles of both candidates and jobs. Its
+authors benchmark several models in two directions, recommending jobs to candidates and
+candidates to jobs. We work on the first one, and there the best model is a logistic regression
+(LR) with a mean reciprocal rank (MRR) of 0.283. Time dominates that result,
+since removing the temporal features drops LR to 0.031~\cite{romero_jth_2026}.
+
+Three observations on our validation data shaped this work. First, 87\% of the relevant jobs
+had a hiring process in the previous 30 days, while that window keeps about 2\% of the catalog
+on a typical day. Second, collaborative filtering (CF) reaches an MRR of 0.037 on new
+candidates, against 0.350 for LR, but beats LR on candidates with history (0.297 against 0.251).
+Third, 90\% of the relevant jobs already had earlier candidates, while only 34\% of the queries
+come from a candidate with history. Each observation raises one research question.
+\begin{description}
+  \item[RQ1] Does filtering jobs by recent activity improve every model?
+  \item[RQ2] Does blending complementary models add value beyond the filter?
+  \item[RQ3] Does a model built from each job's recent candidates add to the blend?
+\end{description}
+
+To answer these questions we build a recommender that scores jobs with LR,
+CF, a TF-IDF content model and a dynamic job profile, blends the normalized scores, and
+penalizes jobs by their days without activity. We compare it with LR under the protocol of the
+JTH paper, with its official split and evaluator, and we measure what each component adds with
+ladders of experiments that change one thing at a time against a shared control. We chose this
+design on purpose. JTH is new, and LR was the best model evaluated on it, so we stayed close to
+well-understood methods and let the signals of the dataset guide the design. The JTH authors
+observe that time-decay filtering improves CF and popularity models and that useful predictions
+require combining semantic, collaborative and temporal signals, and they name sequence-aware
+models as a primary avenue for future work~\cite{romero_jth_2026}. Our three mechanisms follow
+those observations.
+
+Our contributions are an activity filter that improves every scoring model we tried, a job-side
+profile that brings history to new candidates through the jobs they are considered for, and a set of
+one-change-at-a-time comparisons that measures what each component adds. The final system reaches an MRR of
+0.454 on test against 0.286 for our re-run of LR, and the job profile is its largest gain. All
+code, results and figures are in our repository (\repo).
+
+%% ---------------------------------------------------------------------------------------------
+\section{Related Work}
+
+E-recruitment recommenders, which recommend jobs to candidates and candidates to recruiters, are
+surveyed by \citet{mashayekhi_challenge-based_2024}, who organize the literature by the challenges
+of the domain. Recent work learns a job's preference from the candidates interviewed for
+it~\cite{yan_interview_2019}, completes low-quality resumes with a large language
+model~\cite{du_enhancing_2024}, augments sparse resume-job pairs for contrastive
+training~\cite{yu_confit_2024}, or learns retrieval from confirmed hires at
+LinkedIn~\cite{shen_learning_2024}. The RecSys Challenges of 2016 and 2017 were about job
+recommendation. The 2016 runner-up~\cite{pacuk_recsys_2016} and the 2017
+winner~\cite{volkovs_content-based_2017} both used gradient-boosted models, the latter over content,
+matching and interaction features. General cold-start models rely on content when preference data
+is missing, either by training with dropout on the preference input~\cite{volkovs_dropoutnet_2017},
+by representing users and items as sums of feature embeddings~\cite{kula_metadata_2015}, or by
+aggregating graph neighbors~\cite{cai_user_2023}. Most of these models need large platforms or
+learned embeddings, while JTH offers 42 thousand processes with rich profiles and a strong temporal
+structure.
+
+Time has long been used to keep recommendations fresh, as the survey of time-aware recommenders by
+\citet{campos_time-aware_2014} shows. Time-weight CF discounts old ratings with an exponential
+decay~\cite{ding_time_2005}, news recommenders keep item popularity and freshness up to
+date~\cite{chu_personalized_2009}, and on MovieLens, popularity computed at query time is a much
+stronger baseline than popularity over the whole training set~\cite{ji_re-visit_2020}. Our
+activity filter applies the same exponential decay to the days since a job's last process, as a
+proxy for whether the job is still open.
+
+Combining recommenders has been standard practice since the Netflix Prize, with blends trained per
+group of users~\cite{jahrer_combining_2010} and weights that depend on features of each
+example~\cite{sill_feature-weighted_2009}. Reciprocal rank fusion (RRF) combines positions instead
+of scores~\cite{cormack_reciprocal_2009}, and \citet{bruch_analysis_2023} find that a convex
+combination of normalized scores beats RRF for hybrid retrieval, which is the form of our weighted
+blend.
+
+Our job-side models describe a job by its candidates. Item-based CF describes an item by the users
+who rated it~\cite{sarwar_item-based_2001}, and the preference memory of \citet{yan_interview_2019}
+describes a job by its interviewed candidates, which makes it the closest antecedent of our job
+profile. GRU4Rec models sessions with recurrent
+networks~\cite{hidasi_session-based_2016,hidasi_recurrent_2018}, and SASRec uses
+self-attention~\cite{kang_self-attentive_2018}. Both score item ids, so they cannot score items
+unseen in training. p-RNN adds content features at the input only~\cite{hidasi_parallel_2016},
+while Recformer represents items by their text and scores new items by
+similarity~\cite{li_text_2023}. Generative retrieval with semantic ids is another route to cold
+items~\cite{rajput_recommender_2023}. \citet{ludewig_evaluation_2018} report that simple
+neighborhood methods often match GRU4Rec.
+
+
+
+%% ---------------------------------------------------------------------------------------------
+\section{Dataset and Task}
+
+% Sources: notebook v3 Sec. 1.1 (rows of each table, blocks, P1 and P2), Sec. 1.2 (queries with
+% more than one process), Sec. 1.3 (history scenarios, field coverage), Sec. 8 output (warm share
+% of test queries). Romero et al. Sec. 3.1 for the description of JTH and its noise.
+\subsection{The JTH dataset}
+
+JTH holds 42,288 hiring processes between 37,554 candidates and 6,011 jobs, from March 2018 to
+April 2025~\cite{romero_jth_2026}. A process starts when a recruiter shortlists a candidate for
+a job. It then records the date of each later stage that the candidate reaches, from
+qualification to an accepted offer. Candidates
+and jobs have recruiter-entered fields (skills, expertise area, job category) and fields
+extracted by a large language model (LLM) from the original documents. Dates are at day level,
+and the authors perturbed them with Laplace noise with a scale of 5 days to protect anonymity. We
+never use the sensitive LLM attributes (sex, nationality and age bucket) as features.
+
+We keep the official chronological split, which trains on the first 80\% of the processes and
+tests on the rest. For validation we hold out the most recent 12.5\% of the official training
+period and split it in time into two halves, P1 and P2 (Table~\ref{tab:blocks}). Parameters are
+chosen on P1 and systems are compared on P2. For test, models are refit on training and validation
+together.
+
+\begin{table}[htbp]
+  \caption{Time blocks of the evaluation}
+  \label{tab:blocks}
+  % Source: notebook v3 Sec. 1.1 (reduced train 29,396 queries, validation 4,208, official train
+  % 33,604, official test 8,341) and the P1/P2 output (2,098 and 2,110 queries).
+  \small
+  \begin{tabular}{@{}llrl@{}}
+    \toprule
+    Block & Period & Queries & Use \\
+    \midrule
+    Training      & 2018-03-09 to 2023-07-20 & 29,396 & fit models \\
+    Validation P1 & 2023-07-21 to 2023-12-13 &  2,098 & choose parameters \\
+    Validation P2 & 2023-12-14 to 2024-03-23 &  2,110 & compare systems \\
+    Test          & 2024-03-23 to 2025-04-21 &  8,341 & report once \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \caption{Coverage of an activity window on validation}
+  \label{tab:coverage}
+  % Source: notebook v3 Sec. 1.3, results/v3_data_window_coverage.csv (4,208 validation queries).
+  \small
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Window $w$ (days) & 7 & 14 & 30 & 60 & 90 \\
+    \midrule
+    Relevant job kept (\%)  & 77.2 & 83.9 & 87.4 & 88.9 & 89.1 \\
+    Catalog kept, median (\%) & 0.9 & 1.3 & 1.9 & 3.0 & 4.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Task and metrics}
+\label{sec:task}
+
+A query is a pair $q=(c,t)$ of a candidate $c$ and a day $t$ on which $c$ starts a process, and
+the job of that process is the relevant item $j^{*}_{q}$, whatever stage the process reached.
+For each query, a model ranks the jobs created up to that day, $J_t=\{\,j : \mathrm{created}(j)\le
+t\,\}$, using only interactions before $t$, and keeps its top 1,000. If $r_q$ is the rank of
+$j^{*}_{q}$ in that list, MRR and the normalized discounted cumulative gain at 10 (nDCG@10) over a set of queries $Q$ are
+\begin{equation*}
+  \mathrm{MRR}=\frac{1}{|Q|}\sum_{q\in Q}\frac{1}{r_q},
+  \qquad
+  \mathrm{nDCG@10}=\frac{1}{|Q|}\sum_{q\,:\,r_q\le 10}\frac{1}{\log_2(1+r_q)},
+\end{equation*}
+where a relevant job outside the list contributes zero. MRR is the main metric. We always split
+the queries into warm ones, whose candidate had a process before $t$, and cold ones, whose
+candidate is new. Cold queries make up 62\% of test. The official evaluator keeps one relevant
+process per query, the last one in file order. In test, 102 queries (1.2\%) have more than one
+process on the same day, so 117 processes do not count as relevant. This rule comes from the
+official protocol and affects every system in the same way.
+
+\subsection{What the data suggests}
+\label{sec:data}
+
+% Sources: notebook v3 Sec. 1.3 (window coverage table: 77.21, 83.94, 87.43 % kept, median
+% catalog share 0.87 to 4.04 %, 430 queries without an earlier process, history scenarios 59.1 %,
+% job_category coverage 10.47 % -> 98.38 %).
+Table~\ref{tab:coverage} shows, for each window $w$, how often the relevant job survives if we
+keep only the jobs with a process in the previous $w$ days, and the median share of the catalog
+that the window keeps. A 30-day window keeps the relevant job for 87\% of the
+validation queries and keeps a median of 1.9\% of the catalog. Coverage stops near 89\% because in 10\% of the
+queries the relevant job receives its first process that day, so no window over earlier processes
+can keep it. Recent activity is therefore a
+strong signal of which jobs are still open, although it cannot be the whole answer. 
+
+The same replay of validation shows that 59\% of the queries pair a new candidate with a job that already has
+history, the case that a job-side model can serve. One more property of the data matters for
+content models. The field \texttt{job\_category} is filled for 10\% of the jobs with a process in
+our training period and for 98\% of those in validation, and \texttt{expertise\_area} goes from 64\% to over 99\%, so the presence of these fields also flags recent jobs.
+
+
+%% ---------------------------------------------------------------------------------------------
+\begin{figure}[t]
+  \centering
+  \input{fig_method}
+  \Description{Diagram with three stacked stages between a query and the ranked list. Five scoring
+  models, three blends and three activity filters. Stars mark LR, clean CF, TF-IDF, the dynamic job
+  profile, the weighted blend and the fixed soft filter.}
+  \caption{Pipeline and alternatives compared at each stage}
+  \label{fig:method}
+\end{figure}
+
+\section{Method}
+
+Figure~\ref{fig:method} shows the pipeline. Each scoring model gives a score to every job in
+$J_t$, a blend combines the normalized scores, and an activity filter penalizes jobs without
+recent processes before the top 1,000 are kept. Every colored box in the figure is an alternative
+that we compared, and the stars mark the final system.
+
+
+\subsection{Scoring models}
+\label{sec:models}
+
+% Sources: external/JTH/code/baselines/feature_classifier_baseline.py (LR), src/jth/clean_cf.py,
+% src/jth/features.py (TF-IDF fields), src/jth/profile.py, src/jth/sequential.py, notebook v3
+% Sec. 2.1, 4.1 and 4.2.
+\paragraph{Logistic regression}
+The first scoring model is the official LR, which we run unmodified. It combines recruiter, LLM and
+temporal features, such as the age of the job. The JTH paper describes an LR refreshed every day,
+but the official code trains it once on the training period, and we keep the code as it is.
+
+\paragraph{Clean CF}
+The second model is the official CF + recency model, which scores a job by its co-occurrence
+cosine with the candidate's past jobs and favors jobs published in the last 90 days. We correct
+two details of the official code, how it adds up the similarities to several past jobs and which
+jobs it can score, and call the result clean CF (Appendix~\ref{app:cf}). For a new candidate, CF
+gives the same score to every job.
+
+\paragraph{TF-IDF}
+The third model is our content baseline. Candidates and jobs become bags of tokens from
+their skills, expertise area and job category, both recruiter-entered and LLM-extracted. If $x_c$ and
+$x_j$ are the L2-normalized TF-IDF vectors of candidate $c$ and job $j$, the score is
+\[
+  s_{\mathrm{TF}}(c,j)=\cos(x_c,x_j),
+\]
+with the vocabulary and inverse document frequencies fitted on training profiles only.
+
+\paragraph{Dynamic job profile}
+The fourth model describes a job by the candidates it had in the 30 days before $t$. If $C_j(t)$ is the set of candidates with a process for job $j$ in
+$[t-30, t)$, the score is
+\[
+  s_{\mathrm{prof}}(c,j,t)=\cos\Big(x_c,\ \tfrac{1}{|C_j(t)|}\textstyle\sum_{c'\in C_j(t)} x_{c'}\Big).
+\] A job without candidates in the
+window scores zero. The recency weighting (a window or an exponential decay) and the aggregation
+(mean or maximum similarity) were chosen on P1 among 26 configurations
+(Section~\ref{sec:params}).
+
+\paragraph{Job-side GRU}
+The last model is a sequential version of the profile built on a gated recurrent unit
+(GRU). It follows GRU4Rec~\cite{hidasi_session-based_2016}, but it reads each job's candidates in chronological
+order. GRU4Rec scores item ids, and here the items of a sequence are candidates, most of whom are
+new, so ids work neither at the input nor at the output. Our adaptation uses content at both ends,
+in the spirit of Recformer~\cite{li_text_2023}. 
+
+Each candidate vector $x_c$ is reduced to 64 dimensions by a truncated SVD fitted on training
+candidates and passed through a learned linear projection, which gives $z_c$. The GRU takes one
+step per job and day, whose input is the mean $z_c$ of the candidates that the job received that
+day, since dates carry no order within a day. If $h_j(t)$ is the state of job $j$ before $t$ and
+$\tau$ is a learned temperature, the score is
+\[
+  s_{\mathrm{GRU}}(c,j,t)=\tau\,\cos\big(h_j(t),z_c\big),
+\]
+which also applies to a candidate never seen in training. The model
+is trained for the candidate-to-job direction. For each training process, a cross-entropy loss
+ranks the true job against every other job created by $t$ with earlier candidates, without
+negative sampling. Training walks through the training period day by day with the Adam optimizer
+and truncates backpropagation every 30 days. 
+
+The score function (a dot product or a cosine), the state size and the number of epochs were chosen on P1, which gave the cosine, 128 units and 13 epochs (17 when re-chosen on the whole validation). In evaluation the GRU is
+updated with the same events as the profile, so the comparison changes the aggregation and the time
+span, since the profile looks at the last 30 days and the GRU at the whole history.
+
+\subsection{Activity filters}
+
+% Sources: notebook v3 Sec. 3.1 (filters and grids), src/jth/activity_model.py (P_H).
+Let $d(j,t)$ be the number of days since the last process of job $j$ before $t$, or since its
+publication if it has none. Whether a job is still open is not observable, because the job table
+records neither a status nor a closing date. Receiving a new process is the closest observable
+signal, although it only works one way. A process proves that the job was open, but its absence
+does not prove that the job had closed. This signal also matches the task, since the relevant job
+is by definition one that receives a process on day $t$. We compare three filters.
+
+\paragraph{Hard filter}
+The hard filter keeps only the jobs with a process in the last $w\in\{7,14,30,60,90\}$ days and
+removes the rest from the ranking. Optionally it also keeps the jobs published in the last 7 days,
+a grace period for new jobs, which have no earlier process yet (Section~\ref{sec:data}). The
+window and the grace period are chosen on P1 for each model.
+
+\paragraph{Fixed soft filter}
+The fixed soft filter turns the score of a model into
+\[
+  s_{\mathrm{fix}}(c,j,t)=\log\tilde s(c,j)-r\,d(j,t),
+\]
+where $\tilde s$ is the model score min-max normalized per query into $[\varepsilon,1]$ with a
+small constant $\varepsilon>0$ (for LR, its predicted probability), and $r$ is a rate per day. The penalty multiplies $\tilde s$ by $e^{-r\,d(j,t)}$, an
+exponential decay as in time-weight CF~\cite{ding_time_2005}, so a job's score halves every
+$\ln 2/r$ days without activity. We call $\ln 2/r$ the half-life of the filter. Its two limits recover two simple systems, since $r=0$ leaves the model
+alone and $r=\infty$ orders jobs by inactivity with the model breaking ties.
+
+\paragraph{Learned soft filter}
+The learned soft filter scores
+\[
+  s_{\mathrm{learn}}(c,j,t)=\log\tilde s(c,j)+\lambda\log P_H(j,t),
+\]
+where $P_H$ is the probability that the job receives a process in the next $H\in\{7,30\}$ days. A logistic regression estimates it from weekly
+snapshots of the training jobs, with their days without activity, age and recent volume as
+features.
+
+\subsection{Blends}
+\label{sec:blends}
+
+% Sources: notebook v3 Sec. 5 (mechanisms and grids), src/jth/fusion.py (RRF), results/v3_frozen.json.
+Every blend except the learned one normalizes each component $i$ per query into
+$[\varepsilon,1]$, giving $\tilde s_i(c,j)$, and adds the components as
+\[
+  s_{\mathrm{blend}}(c,j)=\textstyle\sum_i w_i\,\tilde s_i(c,j),\qquad \sum_i w_i=1.
+\]
+The activity filter is then applied once to the blended score, shared by all components. No component is switched off for any query. A component without signal for a query,
+such as CF for a new candidate, is a constant row and does
+not change the order. The blends serve two purposes. The first is to measure what each component adds, and the nested
+ladder does it by adding one component at a time. The second is to give the final system the best
+chance to beat LR. For that purpose, four families with all four components compete, and the one
+with the highest P2 MRR becomes the final system. They are the weighted blend (A), the blend by
+history bin (B), the learned blend (C) and the last step of the nested ladder.
+
+\paragraph{Nested ladder}
+The nested ladder keeps the previous system
+with its proportions fixed and mixes in one new component at each step,
+$\mathrm{step}_k=(1-\beta_k)\,\mathrm{step}_{k-1}+\beta_k\,\mathrm{component}_k$, with
+$\beta_k\in\{0,0.05,\dots,1\}$ chosen step by step. The order is LR with the filter, then CF, TF-IDF
+and finally the job-side model. If a component does not help, $\beta_k=0$ and the step equals the
+previous one.
+
+\paragraph{Weighted blends (A and B)}
+The weighted blend (A) tries every weight vector whose weights are multiples of 0.05 and sum to
+one, and keeps the one with the highest MRR on P1. The blend by history bin (B) makes the same choice separately for
+each bin of candidate history (0, 1, or 2 or more earlier processes), so it uses one weight vector
+per bin, following \citet{jahrer_combining_2010}.
+
+\paragraph{Learned blend (C)}
+The learned blend is feature-weighted linear stacking (FWLS)~\cite{sill_feature-weighted_2009}, which scores
+\[
+  s_{\mathrm{C}}(c,j,t)=\textstyle\sum_{i}\sum_{k} v_{ik}\,f_k(c)\,g_i(c,j,t).
+\] The inputs $g_i$ are the four normalized components and
+the normalized inactivity $-d(j,t)$, so the blend learns its own activity penalty instead of using
+the shared filter. The candidate features $f_k$ are a constant, an indicator of whether the
+candidate has history and $\log(1+n_c)$, where $n_c$ is the number of earlier processes of $c$, so
+the weight of each input changes with the history of the candidate. The coefficients $v_{ik}$ are
+fitted on P1 with a pairwise logistic loss, which pairs the relevant job of each query with 60 jobs
+drawn uniformly from $J_t$ and with the top 20 jobs of LR. The L2 regularization strength is chosen
+inside P1, by fitting on its first two thirds and measuring MRR on the last third.
+
+\paragraph{Rank fusion}
+As a reference for a different way of combining, we also run RRF~\cite{cormack_reciprocal_2009} of
+LR and clean CF, with the same activity filter. It scores
+\[
+  s_{\mathrm{RRF}}(c,j)=\frac{\alpha}{60+\mathrm{rank}_{\mathrm{LR}}(j)}+\frac{1-\alpha}{60+\mathrm{rank}_{\mathrm{CF}}(j)},
+\]
+with $\alpha$ chosen on P1. The chosen version gives new candidates the LR ranking alone, since CF
+has no signal for them.
+
+%% ---------------------------------------------------------------------------------------------
+\section{Experimental Setup}
+
+% Sources: results/v3_frozen.json (protocol, rules, 30 systems, versions,
+% hashes), results/v3_paper_numbers.csv (7,476 configurations), notebook v3 Sec. 7 and 8.
+\begin{table*}[t]
+  \caption{Our proposed systems on test}
+  \label{tab:main}
+  % Source: results/v3_test.csv (MRR, MRR 95% CI, MRR warm, MRR cold, nDCG@10, Δ MRR vs LR).
+  % Fixed soft rates in results/v3_frozen.json: blends 0.00316 (half-life 219 days).
+  \small
+  \begin{tabular}{@{}llcccccr@{}}
+    \toprule
+    System & Filter & MRR & 95\% CI & MRR warm & MRR cold & nDCG@10 & $\Delta$MRR vs LR \\
+    \midrule
+    LR (official)         & none        & 0.286 & [0.264, 0.312] & 0.237 & 0.317 & 0.327 & --- \\
+    \midrule
+    Clean CF              & none        & 0.119 & [0.110, 0.129] & 0.251 & 0.038 & 0.123 & $-0.167$ \ci{$-0.188$, $-0.147$} \\
+    TF-IDF                & none        & 0.046 & [0.040, 0.052] & 0.025 & 0.059 & 0.049 & $-0.240$ \ci{$-0.263$, $-0.221$} \\
+                          & fixed soft  & 0.349 & [0.317, 0.384] & 0.300 & 0.380 & 0.404 & $+0.063$ \ci{0.043, 0.085} \\
+                          & learned soft& 0.357 & [0.326, 0.388] & 0.317 & 0.382 & 0.410 & $+0.071$ \ci{0.053, 0.091} \\
+    LR                    & fixed soft  & 0.328 & [0.301, 0.358] & 0.288 & 0.352 & 0.373 & $+0.041$ \ci{0.033, 0.050} \\
+                          & learned soft& 0.332 & [0.305, 0.361] & 0.295 & 0.355 & 0.376 & $+0.046$ \ci{0.036, 0.057} \\
+    Job profile           & none        & 0.393 & [0.358, 0.431] & 0.330 & 0.432 & 0.439 & $+0.107$ \ci{0.083, 0.134} \\
+                          & fixed soft  & 0.441 & [0.403, 0.482] & 0.381 & 0.478 & 0.482 & $+0.155$ \ci{0.128, 0.184} \\
+                          & learned soft& 0.443 & [0.407, 0.482] & 0.389 & 0.477 & 0.483 & $+0.157$ \ci{0.132, 0.185} \\
+    Job-side GRU          & none        & 0.090 & [0.077, 0.105] & 0.049 & 0.116 & 0.100 & $-0.196$ \ci{$-0.218$, $-0.176$} \\
+                          & fixed soft  & 0.403 & [0.369, 0.440] & 0.361 & 0.429 & 0.454 & $+0.117$ \ci{0.093, 0.143} \\
+                          & learned soft& 0.414 & [0.379, 0.449] & 0.372 & 0.440 & 0.463 & $+0.128$ \ci{0.104, 0.153} \\
+    Activity only         & fixed soft  & 0.075 & [0.069, 0.080] & 0.074 & 0.075 & 0.081 & $-0.212$ \ci{$-0.235$, $-0.191$} \\
+                          & learned soft& 0.130 & [0.118, 0.142] & 0.126 & 0.132 & 0.149 & $-0.157$ \ci{$-0.177$, $-0.136$} \\
+    TF-IDF w/o two fields & fixed soft  & 0.301 & [0.274, 0.332] & 0.268 & 0.322 & 0.350 & $+0.015$ \ci{0.002, 0.029} \\
+                          & learned soft& 0.317 & [0.291, 0.343] & 0.289 & 0.334 & 0.363 & $+0.031$ \ci{0.018, 0.043} \\
+    \midrule
+    RRF of LR and clean CF       & fixed soft & 0.324 & [0.298, 0.354] & 0.286 & 0.348 & 0.358 & $+0.038$ \ci{0.029, 0.046} \\
+    Nested: LR + clean CF        & fixed soft & 0.359 & [0.330, 0.391] & 0.371 & 0.352 & 0.402 & $+0.073$ \ci{0.062, 0.085} \\
+    \quad + TF-IDF               & fixed soft & 0.391 & [0.359, 0.425] & 0.387 & 0.393 & 0.437 & $+0.104$ \ci{0.089, 0.120} \\
+    \quad + job profile          & fixed soft & 0.456 & [0.417, 0.497] & 0.417 & 0.480 & \textbf{0.499} & $+0.170$ \ci{0.144, 0.196} \\
+    Weighted (A), final system   & fixed soft & 0.454 & [0.415, 0.496] & 0.419 & 0.476 & 0.494 & $+0.168$ \ci{0.143, 0.193} \\
+    By history bin (B)           & fixed soft & \textbf{0.458} & [0.418, 0.500] & \textbf{0.422} & \textbf{0.481} & \textbf{0.499} & $\mathbf{+0.172}$ \ci{0.146, 0.198} \\
+    Learned, FWLS (C)            & own penalty & 0.438 & [0.400, 0.479] & 0.411 & 0.455 & 0.484 & $+0.152$ \ci{0.125, 0.180} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Selection and freeze}
+\label{sec:selection}
+
+Every configuration is chosen on P1 by MRR, and systems are compared on P2 with paired differences.
+Only one job-side model enters the blends. A rule written before looking at P2 prefers the
+simpler model, so the GRU replaces the profile only if it beats it on P2 with an interval that
+excludes zero. Every blend except the learned one uses the fixed soft filter with the rate chosen for
+LR. Among
+the reference models, which are the official baselines, clean CF and TF-IDF, the filtered versions of a model go to test only if the best of them reaches the P2 MRR of LR without a filter. The final system is
+the family with the highest P2 MRR. 
+
+Before test, every system re-chose its parameters on the whole validation period, which gives
+30 systems chosen among 7,476 configurations. Two controls are the exception, TF-IDF without the two
+fields, which uses the parameters of full TF-IDF, and the profile without a filter, which keeps its
+30-day window. They were then refit on the official training data,
+except the learned blend, which keeps its validation weights. All numbers come from the official
+evaluator. The pipeline runs on CPU with Python 3.12, scikit-learn and PyTorch.
+
+\subsection{Uncertainty and attribution}
+
+Intervals are 95\% percentile intervals from a paired block bootstrap over 7-day blocks of
+queries~\cite{kunsch_jackknife_1989}, with 2,000 resamples. Differences between two systems are
+computed on the same resamples, before rounding. In the tables, $\Delta$ denotes such a paired
+difference in MRR, with its interval in brackets. Numbers marked as JTH are reported by \citet{romero_jth_2026}. Every other number is ours,
+including our re-run of the official code, which gives 0.286 for LR against the reported 0.283.
+
+\section{Results}
+
+
+\subsection{Overall comparison}
+
+Table~\ref{tab:baselines} sets the official baselines as reported by \citet{romero_jth_2026}
+beside our re-run of their code. The re-run matches the reported MRR within 0.005, with the
+largest gap on CF + recency (0.114 against 0.119). We did not re-run the random forest, which
+stays below LR. Table~\ref{tab:main} gives our proposed systems on test, with the official LR
+as the reference and the filter of each row. Its last block holds the blends. The
+four finalists of Section~\ref{sec:blends} are A, B, C and the last nested step, with their
+parameters chosen on the whole validation period.
+Table~\ref{tab:configs} gives their weights. The weighted blend (A) and the blend by history bin (B)
+apply the fixed soft filter with a half-life of 219 days, while the learned blend (C) fits its own
+penalty on inactivity. The selection rule of Section~\ref{sec:selection} names as final system the
+blend with the highest P2 MRR, which is A. In the versions chosen on P1, A reaches 0.523 on P2, against 0.522 for B, 0.521 for
+the last nested step and 0.499 for C (Appendix~\ref{app:blends}).
+
+On test, A reaches an MRR of 0.454 against 0.286 for LR, 59\% above it, with gains on warm queries
+(+0.182) and on cold ones (+0.159). Its nDCG@10 is 0.494 against 0.327. B reaches 0.458 and the
+last nested step 0.456, all within each other's intervals, so the blends with fixed weights perform
+alike. The learned blend stays lower, at 0.438. In Table~\ref{tab:configs}, LR has the largest weight in every row except the
+bin of new candidates in B, where CF has 0.45. CF is constant for new candidates, so that weight does
+not change their ranking.
+
+\begin{table}[t]
+  \caption{Official baselines on test}
+  \label{tab:baselines}
+  % Source: results/paper_reported.csv (reported, c2j). Our re-run: results/v3_test.csv for Random,
+  % Popularity, Past temporal, CF + recency and LR, and results/upstream/results.csv (official
+  % evaluator) for Jaccard, Pop. + recency and User-based CF. The random forest was not re-run.
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Reported by JTH} & \multicolumn{2}{c}{Our re-run} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Baseline & MRR & nDCG@10 & MRR & nDCG@10 \\
+    \midrule
+    Random              & 0.001 & 0.001 & 0.001 & 0.001 \\
+    Jaccard             & 0.019 & 0.019 & 0.022 & 0.022 \\
+    Popularity          & 0.004 & 0.001 & 0.004 & 0.001 \\
+    Pop. + recency      & 0.086 & 0.094 & 0.086 & 0.094 \\
+    Past temporal       & 0.057 & 0.052 & 0.057 & 0.052 \\
+    User-based CF       & 0.058 & 0.064 & 0.058 & 0.064 \\
+    CF + recency        & 0.119 & 0.120 & 0.114 & 0.114 \\
+    Logistic regression & \textbf{0.283} & \textbf{0.325} & \textbf{0.286} & \textbf{0.327} \\
+    Random forest       & 0.256 & 0.301 & ---   & ---   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \caption{Weights of the final blends}
+  \label{tab:configs}
+  % Source: results/v3_frozen.json (systems A, B and the last nested step, chosen on the whole
+  % validation period). Nested weights .578, .102, .120, .200 rounded to two decimals.
+  \footnotesize
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Blend & LR & CF & TF-IDF & Profile \\
+    \midrule
+    Weighted (A)        & 0.70 & 0.10 & 0.05 & 0.15 \\
+    By history bin (B)  &      &      &      &      \\
+    \quad new candidates          & 0.35 & 0.45 & 0.05 & 0.15 \\
+    \quad 1 earlier process       & 0.70 & 0.10 & 0.05 & 0.15 \\
+    \quad 2 or more               & 0.55 & 0.15 & 0.05 & 0.25 \\
+    Last nested step    & 0.58 & 0.10 & 0.12 & 0.20 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{v3_parameter_analysis.png}
+  % Source: notebook v3 Sec. 6, figures/v3_parameter_analysis.png, with the grids in
+  % results/v3_parameter_grids.csv.
+  \Description{Three line charts of validation MRR. Left, against the half-life of the fixed soft
+  filter on a log scale, LR peaks near 250 days and TF-IDF near 7 days. Center, against the weight
+  of the added component, every ladder step peaks between 0.10 and 0.15 on P1, above RRF. Right,
+  against lambda of the learned filter, LR peaks at 1/32 and TF-IDF at 1.}
+  \caption{Validation MRR as a function of the main parameters}
+  \label{fig:params}
+\end{figure*}
+
+\subsection{RQ1: the activity filter}
+
+Table~\ref{tab:main} shows that the fixed soft filter improves every scoring model evaluated on
+test, and Table~\ref{tab:filters} in Appendix~\ref{app:filters} gives the paired differences. The
+profile keeps its 30-day window in every column. It
+adds +0.041 to LR and +0.303 to TF-IDF, which goes from below Past temporal (0.046 against 0.057) to above
+LR (0.349 against 0.286). Learning the filter instead of fixing it changes little, with differences between $+0.002$ and $+0.011$ across the four models. The hard filter did not go to test, because on
+validation it stayed below both soft filters for every model (Appendix~\ref{app:filters}). 
+
+Content matters on top of activity. Ranking by
+activity alone reaches 0.075 with the fixed filter and 0.130 with the learned one. TF-IDF without \texttt{job\_category} and \texttt{expertise\_area} (their LLM counterparts stay), the two fields of changing coverage, adds +0.227 [0.201, 0.254] and +0.187 [0.168, 0.209] to them,
+and the two fields add +0.048 and +0.040 more. On validation the filter also improves Random, Popularity, Past temporal and clean CF, but their best filtered versions stay far below LR, so they did not
+go to test (Appendix~\ref{app:filters}).
+
+\begin{table}[t]
+  \caption{Nested ladder on test}
+  \label{tab:ladder}
+  % Source: results/v3_test_ladders.csv, ladders "LR: filter ladder" (first two rows), "Ensemble
+  % ladder (nested)" and "Final system against the last nested step". Frozen nested weights
+  % (results/v3_frozen.json): LR .578, CF .102, TF-IDF .120, profile .200.
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcrrr@{}}
+    \toprule
+    Step & MRR & $\Delta$ vs previous & $\Delta$ warm & $\Delta$ cold \\
+    \midrule
+    LR                       & 0.286 & & & \\
+    + fixed soft filter      & 0.328 & $+0.041$ \ci{0.033, 0.050} & $+0.051$ & $+0.035$ \\
+    + clean CF               & 0.359 & $+0.032$ \ci{0.025, 0.039} & $+0.083$ & $+0.000$ \\
+    + TF-IDF                 & 0.391 & $+0.031$ \ci{0.023, 0.041} & $+0.016$ & $+0.041$ \\
+    + job profile            & 0.456 & $+0.065$ \ci{0.053, 0.078} & $+0.030$ & $+0.087$ \\
+    \addlinespace
+    Weighted (A), final      & 0.454 & $-0.002$ \ci{$-0.005$, 0.001} & $+0.002$ & $-0.004$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{RQ2: blending}
+
+Table~\ref{tab:ladder} adds one component at a time and keeps the proportions of the previous
+step, with step weights of 0.15 (CF), 0.15 (TF-IDF) and 0.20 (profile) chosen on the whole
+validation. Clean CF adds +0.032, all of it on warm
+queries (+0.083). On cold queries its contribution is exactly zero, because its score is constant
+for a new candidate. TF-IDF adds +0.031, more on cold queries (+0.041) than on warm ones (+0.016).
+Choosing the four weights freely, as the weighted blend does, does not improve on the proportions
+that the ladder built step by step ($-0.002$ [$-0.005$, 0.001]). The way of combining also matters.
+With the same two models and filter, RRF reaches 0.324, and the score blend beats it by
++0.035 [0.030, 0.041].
+
+% Sources: results/v3_test_ladders.csv ("Stage 2: GRU against the profile"), results/v3_test.csv
+% (Profile + fixed soft), results/v3_gru_validation.csv and results/v3_gru_seeds_validation.csv
+% (P2 gap and seeds, standard deviation 0.0025).
+\subsection{RQ3: the job side}
+
+The dynamic job profile is the strongest single model, with 0.441 under the fixed filter, and it is
+the largest step of the ladder (+0.065), mostly on cold queries (+0.087). The GRU stays below the
+profile by $-0.038$ [$-0.045$, $-0.031$] on test, more on cold queries ($-0.049$) than
+on warm ones ($-0.020$). On P2 the GRU was also below the profile, by $-0.040$ [$-0.053$, $-0.028$], so by the rule the profile entered the blends. Five training seeds of the GRU give a standard
+deviation of 0.003 for that gap, far smaller than the gap itself.
+
+% Source: results/v3_validation_vs_test.csv.
+\subsection{From validation to test}
+
+Every system above Past temporal loses MRR from validation to test, and the final system goes from 0.552
+to 0.454. Test covers a later and longer period, and choosing the best family on P2 makes its
+validation number somewhat optimistic. The order of the systems sent to test is broadly stable, with the profile-based systems on top and LR at the bottom of the systems that beat it. TF-IDF drops the most, from 0.449 to 0.349
+with the fixed filter and from 0.462 to 0.357 with the learned one.
+
+%% ---------------------------------------------------------------------------------------------
+\section{Parameter Analysis}
+\label{sec:params}
+
+
+% Sources: notebook v3 Sec. 6 output (fixed soft grid tables: LR peak at rate 0.00278, half-life
+% 249.5 days, TF-IDF at rate 0.1, 6.93 days), Sec. 3.3 (LR λ = 1/32), Sec. 5.2 (β chosen on P1),
+% results/v3_frozen.json (shared rate 0.00316).
+Figure~\ref{fig:params} shows how validation MRR responds to the parameters that matter most.
+Solid lines are P1 and dashed lines P2. Stars and vertical lines mark the values chosen on P1, and
+horizontal lines mark on P2 the limits of each filter, $r=0$ (dotted) and $r=\infty$ or
+$\lambda=\infty$ (dash-dot). The
+fixed soft filter (left) has a bell-shaped curve for both models, with its peak in very different
+places. LR peaks at a half-life of about 250 days and TF-IDF at about one week. LR already knows the
+age of each job through its temporal features and needs only a gentle push, while TF-IDF knows
+nothing about time and needs a strong one. Both limits are worse than the peak, so neither the model
+alone nor inactivity alone is enough. The half-life on the horizontal axis is
+$\ln 2/r$, the days of inactivity after which the filter halves a job's score. The blends do not
+choose a rate of their own. They apply one filter after combining, with the rate chosen for LR
+alone, the model with the largest weight in the blends (Table~\ref{tab:configs}). On the whole validation that rate is
+0.0032 per day, a half-life of 219 days. TF-IDF uses its own rate only when it is evaluated alone.
+
+Table~\ref{tab:filter-params} in Appendix~\ref{app:filters} extends this reading to every scoring
+model, with every duration in days. The half-life grows with
+what the model already knows about time. Models without any notion of time need a penalty of hours
+or days, and Popularity ends up ordering jobs almost purely by inactivity. TF-IDF needs one week.
+The job profile, whose 30-day window already discards stale jobs, needs about 19 days. Clean CF,
+with its 90-day freshness rule, needs about four months, and LR, with explicit temporal features,
+about eight. The learned filter follows broadly the same order, with the smallest $\lambda$ for LR and clean CF. Every model chose the shortest hard window, 7 days, even though, without a grace period, that window misses the relevant job for 23\% of the validation queries (Table~\ref{tab:coverage}). The soft filter avoids that
+loss because it demotes old jobs instead of removing them, which is why it beats the hard filter
+for every model (Appendix~\ref{app:filters}).
+
+The center panel follows the nested ladder of Section~\ref{sec:blends}. A blend has four weights,
+but each step of the ladder varies only one, the weight $\beta$ of the component it adds, while
+the earlier components keep their proportions. Each curve is one step, and its vertical line marks
+the $\beta$ chosen on P1 (CF and the profile share 0.15). For RRF the varying weight is $\alpha$,
+the share of LR. All curves use the shared filter at its P1 rate. The weights peak at small values,
+between 0.10 and 0.15, and the curves are flat around the peak, so the exact weight matters little.
+RRF stays below the peak of every blend step.
+
+The learned filter (right panel, with $H=7$) needs a wide grid. Its optimum is $\lambda=1/32$ for LR
+and 1 for TF-IDF, so we search powers of two from $1/256$ to 16. A grid limited to values near 1
+would leave LR on the falling side of its curve, well below its fixed filter. At its optimum, LR with
+the learned filter matches LR with the fixed one on test (+0.005 [$-0.001$, 0.011]).
+
+% Sources: results/v3_profile_validation.csv (P2 MRR of each profile group, chosen on P1),
+% src/jth/profile.py (the mean profile is L2-normalized), results/v3_gru_validation.csv.
+
+As introduced in Section~\ref{sec:models}, the job profile has two design choices, how to aggregate
+a job's candidates (their mean, or the maximum similarity to a single one of them) and how to weight
+them by recency (a window or an exponential decay). Under the fixed filter, the mean beats the maximum similarity to a single candidate, at
+0.524 against 0.487 on P2 with a window and 0.522 against 0.495 with an exponential decay, while
+window and decay are almost tied. Without a filter the picture changes. The mean with decay falls
+to 0.232, while the mean with a window keeps 0.497. The profile is L2-normalized, so a decay only
+changes the relative weight of a job's candidates, and a job whose candidates are all old keeps its
+full score. The window drops such jobs and therefore acts as an activity filter of its own. This is
+why the profile without a filter chooses a 14-day window and with a filter a 30-day one.
+
+For the GRU, the choice of score mattered more than its size. With the dot product of GRU4Rec it
+reached 0.347 and 0.424 on P2 with states of 64 and 128 units, and with the cosine
+0.474 and 0.484. A dot product lets the norm of a job's state act as a job-level popularity
+score, which probably explains the gap. The state size mattered less once the score was a cosine.
+
+%% ---------------------------------------------------------------------------------------------
+\section{Discussion}
+
+% Sources: results/v3_test.csv and results/v3_test_ladders.csv (test numbers),
+% results/v3_profile_cohorts_validation.csv (jobs without history, P2), results/v3_frozen.json
+% (FWLS weights of C, fit on the whole validation, inputs LR, CF, TF-IDF, profile, −Δ), Sec. 4.1 (89.8 %),
+% Sec. 2.3 (official catalog 66.3 %).
+\paragraph{What each component does}
+The filter and the scoring models do different jobs. Activity alone reaches 0.075, while TF-IDF
+with the same filter reaches 0.349. Activity answers whether a job is still open, and the model
+answers whether it suits this candidate. This is why the gain from the filter depends on how much
+the model already knows about time, from +0.041 for LR to +0.303 for TF-IDF and +0.313 for the GRU, and why
+the best half-lives of LR and TF-IDF differ by a factor of about 36.
+
+CF only helps warm queries, and this is a property of the model rather than a failure of the blend.
+CF recommends jobs similar to the candidate's past jobs, and a new candidate has none, so the blend
+in effect ignores CF for 62\% of the test queries. That is exactly why CF complements LR, which is
+the stronger model on cold queries.
+
+The job profile uses history on the job side, where it exists. Most candidates are new, but on
+validation 90\% of the relevant jobs already had candidates. The profile describes a job by the
+people a recruiter recently considered for it, so a new candidate can be matched against them, much
+like the interviewed-candidate memory of \citet{yan_interview_2019}. The profile has no signal on
+jobs without history, where it falls to 0.012 on P2 while LR with the filter keeps 0.424, so the two
+models complement each other.
+
+\paragraph{What did not help}
+Learning the filter or the blend weights with linear models barely changes MRR. The learned filter
+stays within 0.011 of the fixed one for every model evaluated on test, the blend by history bin stays
+within 0.004 of the weighted blend, and the learned blend falls below both. The learned blend takes inactivity as
+one more input, in place of the shared filter, and gives it its largest coefficient in its final fit on the whole validation period (4.9 on the
+constant feature, against 3.4 for the profile, 3.4 for TF-IDF, 2.6 for LR and 0.9 for CF, all on
+normalized inputs), one more sign that time is the dominant signal. At
+this data size, learned linear combinations add nothing over fixed ones. Score blending also beats rank fusion here, as \citet{bruch_analysis_2023} report for hybrid retrieval.
+RRF combines positions, and the jobs that a component cannot tell apart sit in an arbitrary order
+that RRF reads as signal.
+
+% Sources: results/v3_gru_validation.csv ("GRU against each profile, P2") and
+% results/v3_paper_model_filter.csv.
+The GRU stays below a plain mean of the recent candidates, by 0.038 on test. On P2 the gap comes
+from cold queries ($-0.058$ [$-0.079$, $-0.037$]), while on warm ones the two models are even
+($-0.002$ [$-0.026$, 0.018]). The
+GRU does match the profiles that take the maximum similarity to a single candidate, with P2
+differences of $-0.003$ and $-0.012$ whose intervals include zero. The data has dates but no order
+within a day, and the order of arrival may say little beyond the recent average. This is consistent
+with \citet{ludewig_evaluation_2018}, who find that simple methods often match GRU4Rec.
+
+\paragraph{Validity and limitations}
+Part of the content signal may be recency in disguise, because the coverage of
+\texttt{job\_category} grows sharply over time (Section~\ref{sec:data}). The TF-IDF ladder
+shows that most of the gain of TF-IDF over activity alone is content, since TF-IDF without
+\texttt{job\_category} and \texttt{expertise\_area} already adds +0.227. The last +0.048 of its
+0.349 on test comes from those two fields, and the ladder cannot tell whether that share is content
+or recency. TF-IDF is also the system that drops most from validation
+to test.
+
+Our study has several limitations. Openness is not observed, and activity is a one-way proxy for it.
+Dates are daily and noisy. We inherit the official protocol, which keeps one relevant job per query. The block bootstrap accounts for
+dependence in time but not for the selection of parameters. Finally, JTH covers recruitment in France, so our
+findings may not carry over to markets with other demographic patterns, recruitment practices or
+ways of collecting data.
+
+%% ---------------------------------------------------------------------------------------------
+\section{Conclusions and Future Work}
+
+% Sources: results/v3_test.csv, results/v3_test_ladders.csv. Boosting: notebook
+% scripts/03_boosting_exploratorio.ipynb (branch boosting-exploratorio), P2 outputs.
+The three questions have positive answers on test. The fixed soft activity filter improves every
+scoring model evaluated on test (RQ1). Each model added to the blend raises MRR where it has signal (RQ2). The dynamic
+job profile is the best single model and the largest step of the ladder (RQ3). Together they beat
+our re-run of the best JTH model by +0.168 MRR under its own protocol.
+
+A natural next step replaces the fixed blend and filter with a learned non-linear combiner. In an
+exploratory run on validation only, an XGBoost model~\cite{chen_xgboost_2016} that reranks the top
+200 jobs of the weighted blend, trained on P1, reached an MRR of 0.596 on P2 against 0.523 for the
+blend (+0.074 [0.058, 0.092]). Without our component scores as inputs it reached 0.524, so, given
+the same candidate pool, the gain comes from combining our components rather than replacing them.
+We did not develop it further, and it was never evaluated on test (Appendix~\ref{app:boosting}).
+A sequential model over each job's candidates did not beat the plain profile here, so better
+job-side sequence models remain open, together with the job-to-candidate task and the use of the
+later stages of each process.
+
+\begin{acks}
+We thank Professor Denis Parra and the teaching assistants of the Recommender Systems course
+(IIC3633) at Pontificia Universidad Cat\'olica de Chile, Pedro Palma, Alonso Tamayo and Jos\'e
+Tom\'as Villalobos, for their feedback on this work. We are especially grateful to Pedro Palma for
+the written feedback on its earlier versions.
+\end{acks}
+
+\section*{Use of Generative AI}
+We used Claude Code (Anthropic) as an assistant to write this paper and the code of its
+experiments. The authors reviewed both and are responsible for their content.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{../references/recsys,../references/revision}
+
+%% ---------------------------------------------------------------------------------------------
+\appendix
+
+\section{Activity filters}
+\label{app:filters}
+
+\begin{table}[htbp]
+  \caption{P2 MRR of each reference model by filter}
+  \label{tab:app-filters}
+  % Source: results/v3_filters_all_references.csv (MRR P2).
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Model & None & Hard & Fixed soft & Learned soft \\
+    \midrule
+    Random                        & 0.001 & 0.073 & 0.091 & 0.180 \\
+    Popularity                    & 0.007 & 0.114 & 0.154 & 0.186 \\
+    Past temporal                 & 0.046 & 0.062 & 0.075 & 0.180 \\
+    Clean CF                      & 0.106 & 0.148 & 0.149 & 0.234 \\
+    LR                            & 0.309 & 0.357 & 0.374 & 0.395 \\
+    TF-IDF, all fields            & 0.071 & 0.432 & 0.459 & 0.459 \\
+    TF-IDF w/o two fields         & 0.055 & 0.358 & 0.383 & 0.391 \\
+    TF-IDF, LLM fields only       & 0.019 & 0.222 & 0.245 & 0.281 \\
+    TF-IDF, recruiter fields only & 0.119 & 0.420 & 0.448 & 0.456 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% Source: notebook v3 Sec. 3.1 to 3.4 (rule and reading).
+Table~\ref{tab:app-filters} answers whether the filter helps every reference model. Every filter
+improves every model, and the best soft filter beats the hard one in all cases. Random and Past temporal
+choose $\lambda=\infty$ with the learned filter, so they become the activity-only control. Only LR,
+full TF-IDF, TF-IDF without the two fields and TF-IDF on recruiter fields reach the P2 MRR of LR
+without a filter (0.309). The field variants are diagnostics of TF-IDF, so only the variant without the two
+fields went to test, as a control with the parameters of full TF-IDF. The recruiter fields carry
+almost all of the signal, while the LLM fields alone stay below LR.
+
+\begin{table}[htbp]
+  \caption{Paired differences between activity filters on test}
+  \label{tab:filters}
+  % Source: results/v3_paper_model_filter.csv (Δ vs previous step).
+  \footnotesize
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Model & Fixed soft $-$ none & Learned soft $-$ fixed soft \\
+    \midrule
+    LR           & $+0.041$ \ci{0.033, 0.050} & $+0.005$ \ci{$-0.001$, 0.011} \\
+    TF-IDF       & $+0.303$ \ci{0.276, 0.333} & $+0.008$ \ci{0.001, 0.015} \\
+    Job profile  & $+0.048$ \ci{0.042, 0.054} & $+0.002$ \ci{$-0.001$, 0.006} \\
+    Job-side GRU & $+0.313$ \ci{0.290, 0.338} & $+0.011$ \ci{0.006, 0.015} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\begin{table}[htbp]
+  \caption{Filter parameters chosen on P1}
+  \label{tab:filter-params}
+  % Source: results/v3_filters_all_references.csv (Config (P1)) and results/v3_profile_validation.csv
+  % (mean, window rows). Half-lives computed as ln 2 / rate.
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Model & Hard: $w$, grace & Fixed soft: half-life & Learned soft: $H$, $\lambda$ \\
+    \midrule
+    Popularity   & 7, 7 & 0.2  & 30, 16 \\
+    Random       & 7, 0 & 2.2  & 7, $\infty$ \\
+    TF-IDF       & 7, 7 & 6.9  & 7, 1 \\
+    Job profile  & ---  & 19.4 & 30, 1/2 \\
+    Past temporal & 7, 0 & 21.9 & 7, $\infty$ \\
+    Clean CF     & 7, 0 & 125  & 7, 1/8 \\
+    LR           & 7, 7 & 250  & 7, 1/32 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+Table~\ref{tab:filters} gives the paired differences between filters on test for the four scoring
+models evaluated there, and Table~\ref{tab:filter-params} the filter parameters chosen on P1 for
+every model, which Section~\ref{sec:params} discusses.
+
+\section{Decomposition of clean CF}
+\label{app:cf}
+
+\begin{table}[htbp]
+  \caption{From the official CF + recency to clean CF}
+  \label{tab:app-cf}
+  % Source: results/v3_cf_decomposition_validation.csv (whole validation) and
+  % results/v3_test_ladders.csv, ladder "Clean CF decomposition".
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcrcr@{}}
+    \toprule
+    & \multicolumn{2}{c}{Validation} & \multicolumn{2}{c}{Test} \\
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Step & MRR & $\Delta$ & MRR & $\Delta$ \\
+    \midrule
+    Official & 0.116 & & 0.114 & \\
+    Fixed ties               & 0.125 & $+0.009$ \ci{0.001, 0.019} & 0.121 & $+0.007$ \ci{0.002, 0.013} \\
+    Sum, not overwrite       & 0.128 & $+0.003$ \ci{0.001, 0.004} & 0.123 & $+0.002$ \ci{0.001, 0.004} \\
+    Clean catalog            & 0.126 & $-0.002$ \ci{$-0.002$, $-0.001$} & 0.119 & $-0.004$ \ci{$-0.006$, $-0.003$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:app-cf} separates the three differences between the official CF and clean CF, one
+change per step, on the whole validation period and on test. The
+first step reimplements the official model with its catalog and with fixed tie-breaking. Its gain
+falls mostly on cold queries, for which CF has no signal and the order comes from ties. Summing the
+similarities of the candidate's past jobs helps only warm queries. The clean catalog adds the jobs
+that the official pool leaves out and lowers MRR slightly. On validation the official pool holds
+66\% of the jobs published by the end of the period, and it contains every job that will receive a
+process later. The last row is clean CF. Most of the net +0.005 on test between the official model and
+clean CF comes from how ties are broken for new candidates, so the match between clean CF and the
+0.119 reported for the official model is a coincidence.
+
+\section{Job-side models on validation}
+\label{app:stage2}
+
+% Source: results/v3_gru_validation.csv, results/v3_gru_seeds_validation.csv.
+Section~\ref{sec:params} compares the configurations of the profile and of the GRU. The chosen GRU
+reached 0.484 on P2, $-0.040$ [$-0.053$, $-0.028$] below the profile, and five seeds gave
+$0.481\pm0.003$ (mean and standard deviation). Its fixed soft filter has a rate of 0.0167 per day, a
+half-life of about 42 days. Against the two profiles that take the maximum similarity, the GRU
+differs by $-0.003$ [$-0.025$, 0.014] with a window and by $-0.012$ [$-0.034$, 0.006] with a decay.
+
+\section{Blends on validation}
+\label{app:blends}
+
+\begin{table}[htbp]
+  \caption{Blends on P2}
+  \label{tab:app-blends}
+  % Source: results/v3_ensemble_ladder_validation.csv and results/v3_final_system_validation.csv.
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcr@{}}
+    \toprule
+    System & MRR P2 & $\Delta$ \\
+    \midrule
+    LR + fixed soft                 & 0.374 & \\
+    + clean CF ($\beta=0.15$)       & 0.401 & $+0.027$ \ci{0.013, 0.040} \\
+    + TF-IDF ($\beta=0.10$)         & 0.450 & $+0.049$ \ci{0.033, 0.071} \\
+    + job profile ($\beta=0.15$)    & 0.521 & $+0.072$ \ci{0.052, 0.092} \\
+    \addlinespace
+    Weighted (A), final             & 0.523 & $+0.001$ \ci{$-0.004$, 0.006} \\
+    By history bin (B)              & 0.522 & $+0.000$ \ci{$-0.007$, 0.006} \\
+    Learned, FWLS (C)               & 0.499 & $-0.022$ \ci{$-0.038$, $-0.007$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:app-blends} gives the validation counterpart of Table~\ref{tab:ladder}, with the
+step weights chosen on P1. Ladder steps are paired against the previous step and families against
+the last nested step. The weighted blend chosen on P1 uses weights of 0.70 for LR, 0.10 for
+CF, 0.05 for TF-IDF and 0.15 for the profile, and it won by the frozen rule. Re-chosen on the whole
+validation, the nested ladder uses step weights of 0.15, 0.15 and 0.20, while the weights of the
+weighted blend stay the same.
+
+\section{Exploratory boosting}
+\label{app:boosting}
+
+% Source: scripts/03_boosting_exploratorio.ipynb (branch boosting-exploratorio), P2 outputs, and
+% docs/plan/paper.md item 13.
+The XGBoost reranker reorders the top 200 jobs of the weighted blend chosen on P1, a pool that
+contains the relevant job for 98\% of the queries. It is trained on P1 with a logistic objective,
+with depth and number of trees chosen inside P1. The full variant uses the official LR features,
+job activity, candidate-history features in the style of \citet{volkovs_content-based_2017} and the
+scores of LR, CF, TF-IDF and the profile. The pure variant drops those four scores. On P2 the
+weighted blend reaches 0.523, the full variant 0.596 (+0.074 [0.058, 0.092], or $0.593\pm0.004$
+over five seeds) and the pure variant 0.524. The difference between the full and the pure variants
+(+0.072) is concentrated on cold queries (+0.099), and the feature with the largest gain is the
+normalized profile score. The result is on validation only, and the candidate pool comes from our
+blend in both variants.
+
+\end{document}
