@@ -30,11 +30,11 @@ results/baselines_test.csv
 results/baselines_val.csv
 
 # LaTeX build files of the paper (build with latexmk -pdf main.tex from paper/)
-paper/*.aux
-paper/*.bbl
-paper/*.blg
-paper/*.fdb_latexmk
-paper/*.fls
-paper/*.log
-paper/*.out
-paper/*.cut
+paper/**/*.aux
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.fdb_latexmk
+paper/**/*.fls
+paper/**/*.log
+paper/**/*.out
+paper/**/*.cut
