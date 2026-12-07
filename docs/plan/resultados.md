@@ -4,7 +4,7 @@ Parte del [plan general](general.md). Describe qué se construye en el notebook 
 y con qué decisiones de diseño. Las secciones siguen el orden del notebook. Donde una
 decisión es una opción por defecto que todavía se puede ajustar, se indica.
 
-## Estado (2026-11-30)
+## Estado (2026-12-06)
 
 El 2026-11-28 quedó un punto de control: bloques 1 a 3 en
 `scripts/02_resultados_finales_v3.ipynb`, congelados y evaluados una vez en test (commit
@@ -26,16 +26,32 @@ vez en test (`results/v3_test.csv`, `results/v3_test_ladders.csv`). Cifras princ
   componentes aportan donde tienen señal.
 - Etapa 2: el GRU (coseno, estado 128, 6 épocas) queda bajo el perfil en P2 por −0,066
   [−0,088; −0,047], muy por sobre la variación entre 5 semillas (±0,003), así que entra el
-  perfil. En test, −0,058.
+  perfil. En test, −0,058. (Cifras del GRU reemplazadas el 2026-12-06, ver abajo.)
 - Descomposición del CF en test: oficial 0,114 → empates fijos +0,007 → suma +0,002 → catálogo
   limpio −0,004 → 0,119.
 - LR + SA frente a LR + SF en test: +0,005 [−0,001; +0,011].
 
-Este estado es el punto de control del póster. Pendiente para el paper (detalle en
-[`cierre_v3.md`](cierre_v3.md), "Siguiente paso"): puntaje del GRU como logit en vez de
-sigmoide (la tasa de su filtro quedó en el borde de la grilla), la misma ventana en los tres
-escalones de la escalera del perfil, una prueba del entrenamiento del GRU, y una corrida
-completa con congelamiento nuevo, que el paper declara.
+Este estado fue el punto de control del póster.
+
+Hecho el 2026-12-06 (rama `resultados-v3-cierre`, congelamiento en el commit `d60d7a8`), la
+tercera evaluación de test del v3, que el paper declara junto con las dos anteriores:
+- Correcciones, todas por razones de validación: el GRU puntúa con su logit crudo (con la
+  sigmoide, la tasa de su filtro quedaba en el borde de la grilla), la escalera del perfil usa
+  la misma configuración (media, 30 días) en sus tres escalones, una prueba sintética del
+  entrenamiento del GRU, nDCG@10 por candidatos con historial y nuevos en todas las tablas, y
+  salidas para el paper (§9 del notebook: tablas del cuerpo, cifras citadas, evaluaciones de
+  test anteriores).
+- El congelamiento cambió solo los sistemas del GRU y el perfil sin filtro (7.476
+  configuraciones). En test, los otros 26 sistemas repiten sus cifras exactas; el sistema final
+  sigue en 0,454.
+- GRU elegido: coseno, estado 128, 13 épocas en P1 y 17 con toda la validación; tasa del filtro
+  fijo 0,0167 (interior). En P2 llega a 0,484 frente a 0,524 del perfil: −0,040 [−0,053;
+  −0,028], 5 semillas −0,042 ± 0,003, así que sigue entrando el perfil. Frente a los perfiles
+  "max" la diferencia ya no es clara (−0,003 y −0,012, intervalos con 0). En test: GRU + SF
+  0,403 frente a 0,441 del perfil, −0,038 [−0,045; −0,031] (−0,020 con historial, −0,049
+  nuevos); con filtro aprendido 0,414.
+- Escalera del perfil en test, con 30 días en los tres escalones: sin filtro 0,393, + SF
+  +0,048 [+0,042; +0,054], + SA +0,002 [−0,001; +0,006].
 
 Cambios decididos el 2026-11-30, ya incorporados en las secciones de abajo:
 
@@ -455,7 +471,7 @@ validación y, en el caso de la Figura 6, sin filtro.
 - Una función del notebook calcula estas curvas para cualquier familia desde el registro de
   configuraciones. Las grillas completas quedan como tablas en la misma sección.
 
-## 10. Segunda corrida de test
+## 10. Corrida de test
 
 - Los modelos se reajustan con el entrenamiento oficial y la lista de `results/v3_frozen.json`
   se evalúa una sola vez.
@@ -463,9 +479,9 @@ validación y, en el caso de la Figura 6, sin filtro.
   en el v2.
 - Se reportan las diferencias pareadas de cada escalón, siempre separando candidatos con
   historial y nuevos.
-- Se declara como la corrida de test del v3, después de la de la Etapa 1. Se declara también
-  que hubo una evaluación de test sobre un punto de control intermedio del v3 (2026-11-28) y
-  qué cambió después (§ Estado). Los resultados congelados de la Etapa 1 se muestran aparte,
+- Se declara como la tercera evaluación de test del v3, después de la de la Etapa 1, junto con
+  las dos anteriores (punto de control del 2026-11-28 y congelamiento del 2026-11-30) y qué
+  cambió después de cada una (§ Estado). Los resultados congelados de la Etapa 1 se muestran aparte,
   tal como quedaron.
 
 ## 11. Sección auxiliar: descomposición del CF limpio

@@ -96,7 +96,7 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
 - [x] 10. Cierre: `pytest` verde; Estado de `resultados.md`, `general.md` §2 y AGENTS.md;
       resumen para la verificación antes del PR.
 
-## Siguiente paso: para el paper final, no para el póster
+## Siguiente paso: para el paper final, no para el póster (hecho el 2026-12-06)
 
 La verificación de la sesión driver-jth (2026-11-30) encontró problemas que no alcanzan a
 corregirse antes del póster. El estado de este archivo queda como punto de control para el
@@ -126,3 +126,7 @@ póster: congelamiento `results/v3_frozen.json` y su evaluación de test. Para e
 Correcciones de texto ya hechas en el notebook sin volver a correrlo: referencias a §3.4,
 cantidad de configuraciones del perfil, dato de candidatos nuevos dentro de §4, y avisos de que
 las cifras del GRU y el primer escalón de la escalera del perfil son provisionales.
+
+Hecho el 2026-12-06 en la rama `resultados-v3-cierre` (congelamiento en `d60d7a8`): los puntos
+1 a 4, más nDCG@10 por grupo y las salidas para el paper. Cifras y detalle en
+[`resultados.md`](resultados.md), § Estado.

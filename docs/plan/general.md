@@ -59,7 +59,7 @@ Las decisiones y cifras están en [`resultados.md`](resultados.md) y la lista de
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (notebook v1) | Obsoleto. Lo reemplaza el v2, que reproduce sus números. Se conserva como historia. |
 | `scripts/01_datos_y_validacion_v2.ipynb` (notebook v2) | Registro congelado de la Etapa 1 y del informe intermedio. No se modifica. |
-| `scripts/02_resultados_finales_v3.ipynb` (notebook v3) | Vigente y final. Proyecto completo para la entrega final, con su congelamiento y la segunda corrida de test. Ver [`resultados.md`](resultados.md). |
+| `scripts/02_resultados_finales_v3.ipynb` (notebook v3) | Vigente y final. Proyecto completo para la entrega final, con su congelamiento y su tercera evaluación de test (2026-12-06). Ver [`resultados.md`](resultados.md). |
 | `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | Obsoletos. Leen el notebook v1. Se conservan como historia. |
 | `scripts/check_v2_reproduces_v1.py` | Histórico. Comprobó que el v2 reproduce al v1. |
 | `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | Reemplazados por la sección 3 del v3 (`results/v3_tfidf_fields.csv`). Se conservan como historia. |
@@ -80,7 +80,7 @@ Estos principios se suman a las reglas de protocolo de [`../../AGENTS.md`](../..
 4. Los parámetros se eligen en P1, los sistemas se comparan en P2 y la configuración se
    congela con la validación completa antes de tocar test. Nunca se ajusta nada mirando test.
 5. Los resultados congelados de la Etapa 1 no se modifican. El v3 tiene sus propios
-   finalistas y una segunda corrida de test, que el paper declara como tal.
+   finalistas y sus evaluaciones de test, que el paper declara (`paper.md`, ítem 11).
 6. Cada sección del notebook se lee como lo que se sabe hasta ese punto, sin citar resultados
    posteriores como ya obtenidos.
 7. Se prueban pocas variantes. Una variante entra solo si responde una pregunta de

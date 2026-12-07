@@ -34,3 +34,4 @@ TF-IDF fixed filter: half-life chosen on P1 (days),6.931471805599452,6
 "Shared filter rate, whole validation (per day)",0.00316227766,7
 "Shared filter half-life, whole validation (days)",219.19238444101245,7
 Configurations tried before the freeze,7476.0,7
+Warm queries in test (%),38.25680374055869,8

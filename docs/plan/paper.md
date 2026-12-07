@@ -73,11 +73,15 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
     - Fugas en la evaluación offline (para el hallazgo del catálogo del CF): Ji et al. 2023,
       Hidasi y Czapp 2023, Kaufman et al. 2012.
     - Recomendación de empleo reciente y cold-start: secciones B1 y B2 de la revisión.
-11. La corrida de test del v3 se declara como segunda corrida del proyecto, separada de los
-    resultados congelados de la Etapa 1. Se declara también que test se evaluó una vez sobre un
-    punto de control intermedio del v3 (2026-11-28), y que los cambios posteriores (escalera
-    anidada del ensamble, familias B y C, modelo secuencial, descomposición del CF) responden al
-    protocolo y al plan, no a esos números.
+11. Después de la Etapa 1, el v3 se evaluó en test tres veces, cada una una sola vez y con su
+    propio congelamiento, y el paper declara las tres. El punto de control del 2026-11-28 (0,453):
+    los cambios posteriores (escalera anidada del ensamble, familias B y C, modelo secuencial,
+    descomposición del CF) responden al protocolo y al plan, no a esos números. El congelamiento
+    del 2026-11-30 (0,454): después cambió solo lo que pedía la validación, el logit del GRU
+    (la tasa de su filtro quedaba en el borde de la grilla) y una sola configuración en la
+    escalera del perfil (su primer escalón cambiaba dos cosas). La tercera (2026-12-06) es la
+    que reporta el paper. Los 26 sistemas que no tocaron esas correcciones repiten sus cifras
+    exactas en test. Registro en `results/v3_earlier_test_runs.csv`.
 
 12. La versión secuencial adapta GRU4Rec, que usa ids de ítem, a candidatos mayormente nuevos:
     entrada y salida por contenido, entrenada en la dirección de la tarea (dado el candidato,
