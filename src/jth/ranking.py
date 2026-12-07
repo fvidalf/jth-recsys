@@ -49,12 +49,15 @@ def summarize_ranks(ctx: Context, ranks: np.ndarray, mask=None) -> dict:
     mask = np.ones(len(ranks), dtype=bool) if mask is None else mask
     r = ranks[mask]
     rr = 1 / r
+    nd = np.where(r <= 10, 1 / np.log2(r + 1), 0.0)
     warm = ctx.warm[mask]
     return {"Consultas": len(r), "MRR": rr.mean(),
-            "nDCG@10": np.where(r <= 10, 1 / np.log2(r + 1), 0.0).mean(),
+            "nDCG@10": nd.mean(),
             "HR@10": (r <= 10).mean(),
             "MRR warm": rr[warm].mean() if warm.any() else np.nan,
             "MRR cold": rr[~warm].mean() if (~warm).any() else np.nan,
+            "nDCG@10 warm": nd[warm].mean() if warm.any() else np.nan,
+            "nDCG@10 cold": nd[~warm].mean() if (~warm).any() else np.nan,
             "Fuera top1000 (%)": 100 * np.isinf(r).mean()}
 
 

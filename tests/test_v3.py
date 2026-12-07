@@ -252,15 +252,55 @@ def _sequences():
     return ctx, train, target, vecs, cand_index
 
 
-def test_gru_scores_zero_without_history_and_scores_unseen_candidates():
+def test_gru_scores_jobs_without_history_last_and_scores_unseen_candidates():
     from jth.sequential import GRUConfig, JobSequences
     ctx, train, target, vecs, cand_index = _sequences()
     seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=4)
-    model = seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4))
-    s = seqs.scores(model)
-    assert s.shape == (3, 4)
-    assert (s[:, 3] == 0).all()  # job 3 never has a process
-    assert (s[:, :3] > 0).all() and (s[:, :3] < 1).all()  # c30-c32 never appear in training
+    for score in ("dot", "cos"):
+        model = seqs.train(GRUConfig(hidden=8, epochs=2, svd_dim=4, score=score))
+        s = seqs.scores(model)
+        assert s.shape == (3, 4) and np.isfinite(s).all()
+        # Job 3 never has a process: one unit below the lowest job with history, in every row.
+        assert np.allclose(s[:, 3], s[:, :3].min(axis=1) - 1)
+        # c30-c32 never appear in training and still get distinct logits (no sigmoid saturation).
+        assert len(np.unique(np.round(s[:, :3], 8))) > 1
+
+
+def test_gru_training_scores_each_day_with_the_state_before_it(monkeypatch):
+    """Day t's processes are scored before day t's step, against every job seen before t, with the
+    right target index; jobs first seen on day t are not targets that day."""
+    import torch
+    from jth.sequential import GRUConfig, JobSequences
+    calls = []
+    original_step, original_ce = JobSequences._step, torch.nn.functional.cross_entropy
+
+    def step(self, model, H, seen, day_jobs, day_cands, xt):
+        calls.append(("step", sorted(day_jobs.tolist()), sorted(np.flatnonzero(seen).tolist())))
+        return original_step(self, model, H, seen, day_jobs, day_cands, xt)
+
+    def ce(logits, target, **kw):
+        calls.append(("loss", tuple(logits.shape), target.tolist()))
+        return original_ce(logits, target, **kw)
+
+    monkeypatch.setattr(JobSequences, "_step", step)
+    monkeypatch.setattr(torch.nn.functional, "cross_entropy", ce)
+    rng = np.random.default_rng(1)
+    cand_index = pd.Index([f"c{i}" for i in range(10)])
+    vecs = sp.csr_matrix(rng.random((10, 6)))
+    ctx = ctx_of(["2020-01-01"] * 3, [("c9", "2020-01-10")], [0])
+    train = frame([("c0", 0, "2020-01-02"),
+                   ("c1", 0, "2020-01-03"), ("c2", 1, "2020-01-03"),
+                   ("c3", 1, "2020-01-04"), ("c4", 2, "2020-01-04"), ("c5", 0, "2020-01-04")])
+    target = frame([("c9", 0, "2020-01-10")])
+    seqs = JobSequences(ctx, train, target, vecs, cand_index, svd_dim=3)
+    seqs.train(GRUConfig(hidden=4, epochs=1, svd_dim=3))
+    assert calls == [
+        ("step", [0], []),                      # Jan 2: nothing seen yet, no loss
+        ("loss", (1, 1), [0]),                  # Jan 3: pool [job 0]; job 1 is new that day
+        ("step", [0, 1], [0]),
+        ("loss", (2, 2), [1, 0]),               # Jan 4: pool [0, 1]; targets job 1 and job 0
+        ("step", [0, 1, 2], [0, 1]),
+    ]
 
 
 def test_gru_uses_only_earlier_events():

@@ -28,8 +28,11 @@ fixes, Stage 2 (dynamic job profile and a job-side GRU), a nested ensemble ladde
 families for the final system and the decomposition of clean CF, run from scratch, frozen in
 `results/v3_frozen.json` and evaluated once on test (`results/v3_test.csv`). The final system
 (weighted blend of LR, CF, TF-IDF and the profile with the shared filter) reaches MRR 0.454 vs
-0.286 for LR (+0.168 [0.143, 0.193]). An intermediate checkpoint of v3 (2026-11-28) was also
-evaluated once on test, and the paper discloses it. Boosting is future work. **The
+0.286 for LR (+0.168 [0.143, 0.193]). Two earlier freezes of v3 (2026-11-28 checkpoint, 2026-11-30)
+were also evaluated once on test each (`results/v3_earlier_test_runs.csv`). The paper does not
+report them (team decision, 2026-12-07), because test never guided any choice.
+Boosting is future work; an exploratory XGBoost reranker on validation only is in
+`scripts/03_boosting_exploratorio.ipynb`. **The
 plan for the final deliverables is in [`docs/plan/general.md`](docs/plan/general.md)**, with
 one sub-plan per part. Read it before working, and keep it up to date when a decision
 changes.
@@ -80,9 +83,12 @@ These keep our numbers comparable with the paper. Do not break them without the 
   P1 (to 2023-12-13: choose parameters) and P2 (from 2023-12-14: compare systems). The
   configuration is frozen in a file before test is run, and test is run once per freeze.
   Stage 1 is frozen in `results/v2_frozen.json`. Notebook v3 is frozen in
-  `results/v3_frozen.json` and its test was run once (the project's second test run, which the
-  paper must disclose as such, together with the one-time evaluation of the 2026-11-28
-  checkpoint). Its test rankings are cached under the hash of that freeze, so re-running the
+  `results/v3_frozen.json` and its test was run once. After Stage 1, notebook v3 was evaluated on
+  test three times, once per freeze: the 2026-11-28 checkpoint, the 2026-11-30 freeze and the
+  final one of 2026-12-06 (GRU raw logit, one profile configuration across its filter ladder).
+  No parameter was tuned and no model was trained on test, and test did not guide later
+  design, so a fresh run with a single test evaluation gives the same numbers. The paper
+  therefore does not report the count or the chronology (team decision, 2026-12-07). Its test rankings are cached under the hash of that freeze, so re-running the
   notebook reads them back. Changing anything that the freeze covers (selection,
   `src/jth/*.py`) means a new freeze and another test run, which needs the team's agreement.
 - **Comparisons change one thing at a time** against a shared control (same filter
@@ -106,7 +112,7 @@ script are a gap to fix.
 |---|---|
 | `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete.** Superseded by v2, which reproduces its numbers. Kept for history. |
 | `scripts/01_datos_y_validacion_v2.ipynb` (v2) | Frozen record of Stage 1 and of the midterm (335 configurations, P1/P2, single test run). Not modified; v3 shows its test results as a record. |
-| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Current.** In English, the whole project for the final deliverables: 7,445 validation configurations, freeze in `results/v3_frozen.json`, second test run. Exports `results/v3_*.csv`, `results/tabla_v3_*.tex` and `figures/v3_*.png`. Mechanics in `src/jth/activity_filters.py`, `grid.py`, `ensemble.py`, `profile.py`, `sequential.py`, `clean_cf.py`, `pipeline.py`. Plan: `docs/plan/resultados.md`. |
+| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Current.** In English, the whole project for the final deliverables: 7,476 validation configurations, freeze in `results/v3_frozen.json`, third (final) test run of v3. Exports `results/v3_*.csv`, `results/tabla_v3_*.tex` and `figures/v3_*.png`. Mechanics in `src/jth/activity_filters.py`, `grid.py`, `ensemble.py`, `profile.py`, `sequential.py`, `clean_cf.py`, `pipeline.py`. Plan: `docs/plan/resultados.md`. |
 | `scripts/resultados_validacion.py`, `scripts/figuras_notebook.py`, `results/validacion_*.csv`, `results/figuras_notebook.csv`, `docs/anexo_H2_tarea.md` | **Obsolete.** They read notebook v1. Kept for history; don't use them. |
 | `scripts/check_v2_reproduces_v1.py` | Historical check that v2 reproduces v1. |
 | `scripts/tfidf_campos.py`, `results/v2_tfidf_campos.csv` | **Superseded** by v3, Section 3 (`results/v3_tfidf_fields.csv`). Kept for history. |

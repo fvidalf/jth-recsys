@@ -4,14 +4,14 @@ Parte del [plan general](general.md). Describe qué se construye en el notebook 
 y con qué decisiones de diseño. Las secciones siguen el orden del notebook. Donde una
 decisión es una opción por defecto que todavía se puede ajustar, se indica.
 
-## Estado (2026-11-30)
+## Estado (2026-12-06)
 
 El 2026-11-28 quedó un punto de control: bloques 1 a 3 en
 `scripts/02_resultados_finales_v3.ipynb`, congelados y evaluados una vez en test (commit
 `773077b`). El 2026-11-30 se decidió llevar el v3 a su versión final corrigiendo lo que estaba
 mal y corriéndolo completo desde 0, con un congelamiento nuevo y una sola corrida de test al
-final. El paper declara que test se evaluó en el punto de control intermedio y que los cambios
-posteriores responden al protocolo y a este plan, no a esos números. El plan de aplicación de
+final. Los cambios posteriores responden al protocolo y a este plan, no a esos números. El paper no
+reporta las evaluaciones anteriores de test (`paper.md`, ítem 11, decisión del 2026-12-07). El plan de aplicación de
 esa sesión, con su lista de trabajo, está en [`cierre_v3.md`](cierre_v3.md).
 
 Hecho el 2026-11-30: el notebook se corrió completo desde 0, se congeló de nuevo
@@ -26,16 +26,32 @@ vez en test (`results/v3_test.csv`, `results/v3_test_ladders.csv`). Cifras princ
   componentes aportan donde tienen señal.
 - Etapa 2: el GRU (coseno, estado 128, 6 épocas) queda bajo el perfil en P2 por −0,066
   [−0,088; −0,047], muy por sobre la variación entre 5 semillas (±0,003), así que entra el
-  perfil. En test, −0,058.
+  perfil. En test, −0,058. (Cifras del GRU reemplazadas el 2026-12-06, ver abajo.)
 - Descomposición del CF en test: oficial 0,114 → empates fijos +0,007 → suma +0,002 → catálogo
   limpio −0,004 → 0,119.
 - LR + SA frente a LR + SF en test: +0,005 [−0,001; +0,011].
 
-Este estado es el punto de control del póster. Pendiente para el paper (detalle en
-[`cierre_v3.md`](cierre_v3.md), "Siguiente paso"): puntaje del GRU como logit en vez de
-sigmoide (la tasa de su filtro quedó en el borde de la grilla), la misma ventana en los tres
-escalones de la escalera del perfil, una prueba del entrenamiento del GRU, y una corrida
-completa con congelamiento nuevo, que el paper declara.
+Este estado fue el punto de control del póster.
+
+Hecho el 2026-12-06 (rama `resultados-v3-cierre`, congelamiento en el commit `d60d7a8`), la
+tercera evaluación de test del v3:
+- Correcciones, todas por razones de validación: el GRU puntúa con su logit crudo (con la
+  sigmoide, la tasa de su filtro quedaba en el borde de la grilla), la escalera del perfil usa
+  la misma configuración (media, 30 días) en sus tres escalones, una prueba sintética del
+  entrenamiento del GRU, nDCG@10 por candidatos con historial y nuevos en todas las tablas, y
+  salidas para el paper (§9 del notebook: tablas del cuerpo, cifras citadas, evaluaciones de
+  test anteriores).
+- El congelamiento cambió solo los sistemas del GRU y el perfil sin filtro (7.476
+  configuraciones). En test, los otros 26 sistemas repiten sus cifras exactas; el sistema final
+  sigue en 0,454.
+- GRU elegido: coseno, estado 128, 13 épocas en P1 y 17 con toda la validación; tasa del filtro
+  fijo 0,0167 (interior). En P2 llega a 0,484 frente a 0,524 del perfil: −0,040 [−0,053;
+  −0,028], 5 semillas −0,042 ± 0,003, así que sigue entrando el perfil. Frente a los perfiles
+  "max" la diferencia ya no es clara (−0,003 y −0,012, intervalos con 0). En test: GRU + SF
+  0,403 frente a 0,441 del perfil, −0,038 [−0,045; −0,031] (−0,020 con historial, −0,049
+  nuevos); con filtro aprendido 0,414.
+- Escalera del perfil en test, con 30 días en los tres escalones: sin filtro 0,393, + SF
+  +0,048 [+0,042; +0,054], + SA +0,002 [−0,001; +0,006].
 
 Cambios decididos el 2026-11-30, ya incorporados en las secciones de abajo:
 
@@ -368,9 +384,28 @@ P2 queda algo optimista por esa selección; test sigue limpio porque se congela 
 sistema final y la escalera van a test en la misma corrida, y la diferencia entre el último
 escalón y el sistema final mide cuánto gana rebalancear los pesos.
 
-## 7. Boosting (fuera del plan: trabajo futuro)
+## 7. Boosting (exploratorio, solo en validación)
 
-Decidido el 2026-11-30: no se construye y el paper lo declara como trabajo futuro. Respondería
+Cambio del 2026-12-06: se prueba de forma exploratoria, solo en validación (P1 para elegir, P2
+para comparar), sin compromiso de llevarlo a test ni al paper. Si vale la pena, el equipo
+decide si entra en la corrida final junto con las correcciones del GRU (`cierre_v3.md`,
+"Siguiente paso"), con una regla de entrada escrita antes de mirar P2.
+
+Resultado exploratorio (2026-12-06; rama `boosting-exploratorio` del worktree v3, notebook
+`scripts/03_boosting_exploratorio.ipynb`, módulo `src/jth/boosting.py`, pruebas en
+`tests/test_boosting.py`). Un XGBoost (objetivo logístico) reordena el top 200 de la mezcla A
+elegida en P1 (contiene la oferta relevante en el 98 % de las consultas). Se entrena con P1;
+profundidad y árboles se eligen dentro de P1 (2/3 para ajustar, 1/3 de control). Dos variantes
+sobre la misma tabla: completa (variables de la LR oficial, actividad, historial del candidato
+al estilo de Volkovs y los puntajes de LR, CF, TF-IDF y perfil) y pura (sin esos puntajes).
+MRR en P2: A 0,523; completa 0,596, +0,074 [+0,058; +0,092] (con historial +0,069, nuevos
++0,076); pura 0,524, +0,002 [−0,018; +0,022]. Completa menos pura: +0,072, casi todo en
+candidatos nuevos (+0,099). Con 5 semillas: completa 0,593 ± 0,004, pura 0,521 ± 0,006. La
+variable con más ganancia es el puntaje normalizado del perfil. Como referencia, la mezcla
+aprendida lineal (C), también entrenada en P1, queda en 0,499. Decisión (2026-12-06): no entra en la corrida final;
+el paper lo menciona en conclusiones o trabajo futuro (`paper.md`, ítem 13).
+
+Decisión anterior (2026-11-30): no se construye y el paper lo declara como trabajo futuro. Respondería
 si un solo modelo no lineal sobre atributos crudos (contenido, coincidencias, historial del
 candidato, actividad) iguala o supera al diseño por piezas, y sería la versión mejorada de la
 LR oficial (no lineal, con atributos que respetan el tiempo y con la actividad incluida). No es
@@ -436,7 +471,7 @@ validación y, en el caso de la Figura 6, sin filtro.
 - Una función del notebook calcula estas curvas para cualquier familia desde el registro de
   configuraciones. Las grillas completas quedan como tablas en la misma sección.
 
-## 10. Segunda corrida de test
+## 10. Corrida de test
 
 - Los modelos se reajustan con el entrenamiento oficial y la lista de `results/v3_frozen.json`
   se evalúa una sola vez.
@@ -444,9 +479,9 @@ validación y, en el caso de la Figura 6, sin filtro.
   en el v2.
 - Se reportan las diferencias pareadas de cada escalón, siempre separando candidatos con
   historial y nuevos.
-- Se declara como la corrida de test del v3, después de la de la Etapa 1. Se declara también
-  que hubo una evaluación de test sobre un punto de control intermedio del v3 (2026-11-28) y
-  qué cambió después (§ Estado). Los resultados congelados de la Etapa 1 se muestran aparte,
+- Es la tercera evaluación de test del v3, después de la de la Etapa 1, del punto de control
+  del 2026-11-28 y del congelamiento del 2026-11-30 (qué cambió después de cada una, en
+  § Estado). El paper no reporta las anteriores (`paper.md`, ítem 11). Los resultados congelados de la Etapa 1 se muestran aparte,
   tal como quedaron.
 
 ## 11. Sección auxiliar: descomposición del CF limpio
@@ -491,5 +526,5 @@ Todas se generan desde el notebook, en inglés.
 
 ## 13. Pendiente de definir
 
-- Nada. Los hiperparámetros del modelo secuencial quedaron fijados en §5 y el boosting quedó
-  fuera (§7).
+- Nada. Los hiperparámetros del modelo secuencial quedaron fijados en §5. El boosting se
+  reabrió el 2026-12-06 como prueba exploratoria en validación (§7).

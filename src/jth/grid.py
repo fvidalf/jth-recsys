@@ -76,7 +76,8 @@ def grid_table(registry: Registry, family: str, masks: dict) -> pd.DataFrame:
         for name, m in masks.items():
             s = summarize_ranks(registry.ctx, r["ranks"], m)
             row.update({f"MRR {name}": s["MRR"], f"nDCG@10 {name}": s["nDCG@10"],
-                        f"MRR warm {name}": s["MRR warm"], f"MRR cold {name}": s["MRR cold"]})
+                        f"MRR warm {name}": s["MRR warm"], f"MRR cold {name}": s["MRR cold"],
+                        f"nDCG@10 warm {name}": s["nDCG@10 warm"], f"nDCG@10 cold {name}": s["nDCG@10 cold"]})
         out.append(row)
     return pd.DataFrame(out)
 
@@ -104,7 +105,8 @@ def ladder(ctx, boot: BlockBootstrap, steps: Iterable, reference: np.ndarray, ma
     for name, ranks, config in steps:
         s = summarize_ranks(ctx, ranks, mask)
         row = {"System": name, "Config": config, "MRR": s["MRR"], "nDCG@10": s["nDCG@10"],
-               "MRR warm": s["MRR warm"], "MRR cold": s["MRR cold"]}
+               "MRR warm": s["MRR warm"], "MRR cold": s["MRR cold"],
+               "nDCG@10 warm": s["nDCG@10 warm"], "nDCG@10 cold": s["nDCG@10 cold"]}
         vs_ref = paired(boot, ranks, reference, mask, ctx.warm)
         row[f"Δ vs {reference_name}"] = fmt_ci(vs_ref["Δ"], vs_ref["low"], vs_ref["high"])
         if previous is None:

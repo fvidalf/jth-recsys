@@ -20,8 +20,11 @@ nor at the output. The adaptation follows the content-based route of Recformer (
 - Evaluation: frozen weights; states are updated with exactly the events the dynamic profile
   sees (training and target processes dated before the query day).
 
-The output is a (queries x jobs) matrix like the profile's: sigmoid of the score, 0 for jobs
-without history. CPU only, with a fixed seed, deterministic algorithms and fixed threads.
+The output is a (queries x jobs) matrix of raw logits (the score itself, no sigmoid). Jobs
+without history get a value below every job with history in the same query. With the sigmoid,
+a learned temperature near 12 squeezed every job with history close to 1, so after the per-query
+normalization the activity filter outweighed any content difference and its rate sat on the
+lowest value of the grid; the logit keeps the spread of the score, as the profile's cosine does. CPU only, with a fixed seed, deterministic algorithms and fixed threads.
 No sensitive attribute enters the vectors.
 """
 from __future__ import annotations
@@ -183,7 +186,8 @@ class JobSequences:
 
     @torch.no_grad()
     def scores(self, model: GRUScorer, dtype=np.float64) -> np.ndarray:
-        """(queries x jobs): sigmoid(<h_j, P x_c>) for jobs with history before the query day, else 0."""
+        """(queries x jobs): the logit for jobs with history before the query day; the others go below
+        every job with history in the query (their row minimum minus one)."""
         model.eval()
         xt = torch.from_numpy(self.x)
         hidden = model.cell.hidden_size
@@ -200,10 +204,18 @@ class JobSequences:
                 e += 1
             ix = self.by_day[qd]
             q = model.proj(xt[self.query_rows[ix]])
-            s = torch.sigmoid(model.logits(q, H).double()).numpy()
-            out[ix] = np.where(seen[None, :], s, 0.0)
+            s = model.logits(q, H).double().numpy()
+            out[ix] = below_unseen(s, seen)
         model.train()
         return out
+
+
+def below_unseen(scores: np.ndarray, seen: np.ndarray) -> np.ndarray:
+    """Scores of jobs with history; the rest one unit below the lowest of them in each row."""
+    if not seen.any():
+        return np.zeros_like(scores)
+    floor = scores[:, seen].min(axis=1, keepdims=True) - 1.0
+    return np.where(seen[None, :], scores, floor)
 
 
 def code_signature() -> str:
