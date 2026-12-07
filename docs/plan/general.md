@@ -80,7 +80,8 @@ Estos principios se suman a las reglas de protocolo de [`../../AGENTS.md`](../..
 4. Los parámetros se eligen en P1, los sistemas se comparan en P2 y la configuración se
    congela con la validación completa antes de tocar test. Nunca se ajusta nada mirando test.
 5. Los resultados congelados de la Etapa 1 no se modifican. El v3 tiene sus propios
-   finalistas y sus evaluaciones de test, que el paper declara (`paper.md`, ítem 11).
+   finalistas y sus evaluaciones de test. El paper no reporta cuántas fueron (`paper.md`,
+   ítem 11).
 6. Cada sección del notebook se lee como lo que se sabe hasta ese punto, sin citar resultados
    posteriores como ya obtenidos.
 7. Se prueban pocas variantes. Una variante entra solo si responde una pregunta de

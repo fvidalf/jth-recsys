@@ -73,8 +73,13 @@ Vienen del feedback del informe intermedio ([`../feedback_H2_midterm.txt`](../fe
     - Fugas en la evaluación offline (para el hallazgo del catálogo del CF): Ji et al. 2023,
       Hidasi y Czapp 2023, Kaufman et al. 2012.
     - Recomendación de empleo reciente y cold-start: secciones B1 y B2 de la revisión.
-11. Después de la Etapa 1, el v3 se evaluó en test tres veces, cada una una sola vez y con su
-    propio congelamiento, y el paper declara las tres. El punto de control del 2026-11-28 (0,453):
+11. El paper no reporta cuántas veces se evaluó test ni la cronología del proyecto (decisión
+    del 2026-12-07). Ningún parámetro se ajustó en test, ningún modelo se entrenó con test y
+    test no guió el diseño de las iteraciones siguientes, así que correr el notebook desde 0
+    con una sola evaluación de test da los mismos resultados. Tampoco entra detalle de
+    protocolo que los papers no reportan (archivo congelado, hashes, registro de cambios). El
+    registro queda solo en el repo: después de la Etapa 1, el v3 se evaluó en test tres veces,
+    cada una una sola vez y con su propio congelamiento. El punto de control del 2026-11-28 (0,453):
     los cambios posteriores (escalera anidada del ensamble, familias B y C, modelo secuencial,
     descomposición del CF) responden al protocolo y al plan, no a esos números. El congelamiento
     del 2026-11-30 (0,454): después cambió solo lo que pedía la validación, el logit del GRU

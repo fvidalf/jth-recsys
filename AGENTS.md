@@ -29,7 +29,8 @@ families for the final system and the decomposition of clean CF, run from scratc
 `results/v3_frozen.json` and evaluated once on test (`results/v3_test.csv`). The final system
 (weighted blend of LR, CF, TF-IDF and the profile with the shared filter) reaches MRR 0.454 vs
 0.286 for LR (+0.168 [0.143, 0.193]). Two earlier freezes of v3 (2026-11-28 checkpoint, 2026-11-30)
-were also evaluated once on test each, and the paper discloses them (`results/v3_earlier_test_runs.csv`).
+were also evaluated once on test each (`results/v3_earlier_test_runs.csv`). The paper does not
+report them (team decision, 2026-12-07), because test never guided any choice.
 Boosting is future work; an exploratory XGBoost reranker on validation only is in
 `scripts/03_boosting_exploratorio.ipynb`. **The
 plan for the final deliverables is in [`docs/plan/general.md`](docs/plan/general.md)**, with
@@ -83,9 +84,11 @@ These keep our numbers comparable with the paper. Do not break them without the 
   configuration is frozen in a file before test is run, and test is run once per freeze.
   Stage 1 is frozen in `results/v2_frozen.json`. Notebook v3 is frozen in
   `results/v3_frozen.json` and its test was run once. After Stage 1, notebook v3 was evaluated on
-  test three times, once per freeze, and the paper discloses all three: the 2026-11-28
-  checkpoint, the 2026-11-30 freeze and the final one of 2026-12-06 (GRU raw logit, one profile
-  configuration across its filter ladder). Its test rankings are cached under the hash of that freeze, so re-running the
+  test three times, once per freeze: the 2026-11-28 checkpoint, the 2026-11-30 freeze and the
+  final one of 2026-12-06 (GRU raw logit, one profile configuration across its filter ladder).
+  No parameter was tuned and no model was trained on test, and test did not guide later
+  design, so a fresh run with a single test evaluation gives the same numbers. The paper
+  therefore does not report the count or the chronology (team decision, 2026-12-07). Its test rankings are cached under the hash of that freeze, so re-running the
   notebook reads them back. Changing anything that the freeze covers (selection,
   `src/jth/*.py`) means a new freeze and another test run, which needs the team's agreement.
 - **Comparisons change one thing at a time** against a shared control (same filter

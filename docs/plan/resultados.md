@@ -10,8 +10,8 @@ El 2026-11-28 quedó un punto de control: bloques 1 a 3 en
 `scripts/02_resultados_finales_v3.ipynb`, congelados y evaluados una vez en test (commit
 `773077b`). El 2026-11-30 se decidió llevar el v3 a su versión final corrigiendo lo que estaba
 mal y corriéndolo completo desde 0, con un congelamiento nuevo y una sola corrida de test al
-final. El paper declara que test se evaluó en el punto de control intermedio y que los cambios
-posteriores responden al protocolo y a este plan, no a esos números. El plan de aplicación de
+final. Los cambios posteriores responden al protocolo y a este plan, no a esos números. El paper no
+reporta las evaluaciones anteriores de test (`paper.md`, ítem 11, decisión del 2026-12-07). El plan de aplicación de
 esa sesión, con su lista de trabajo, está en [`cierre_v3.md`](cierre_v3.md).
 
 Hecho el 2026-11-30: el notebook se corrió completo desde 0, se congeló de nuevo
@@ -34,7 +34,7 @@ vez en test (`results/v3_test.csv`, `results/v3_test_ladders.csv`). Cifras princ
 Este estado fue el punto de control del póster.
 
 Hecho el 2026-12-06 (rama `resultados-v3-cierre`, congelamiento en el commit `d60d7a8`), la
-tercera evaluación de test del v3, que el paper declara junto con las dos anteriores:
+tercera evaluación de test del v3:
 - Correcciones, todas por razones de validación: el GRU puntúa con su logit crudo (con la
   sigmoide, la tasa de su filtro quedaba en el borde de la grilla), la escalera del perfil usa
   la misma configuración (media, 30 días) en sus tres escalones, una prueba sintética del
@@ -479,9 +479,9 @@ validación y, en el caso de la Figura 6, sin filtro.
   en el v2.
 - Se reportan las diferencias pareadas de cada escalón, siempre separando candidatos con
   historial y nuevos.
-- Se declara como la tercera evaluación de test del v3, después de la de la Etapa 1, junto con
-  las dos anteriores (punto de control del 2026-11-28 y congelamiento del 2026-11-30) y qué
-  cambió después de cada una (§ Estado). Los resultados congelados de la Etapa 1 se muestran aparte,
+- Es la tercera evaluación de test del v3, después de la de la Etapa 1, del punto de control
+  del 2026-11-28 y del congelamiento del 2026-11-30 (qué cambió después de cada una, en
+  § Estado). El paper no reporta las anteriores (`paper.md`, ítem 11). Los resultados congelados de la Etapa 1 se muestran aparte,
   tal como quedaron.
 
 ## 11. Sección auxiliar: descomposición del CF limpio

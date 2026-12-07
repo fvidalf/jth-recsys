@@ -10,8 +10,8 @@ Rama: `resultados-v3-final`, desde `origin/Entrega-Final-renco`.
 
 - El v3 de Rodrigo es un punto de control, no un registro cerrado. Lo que esté mal se corrige y
   el notebook se corre completo desde 0, con un congelamiento nuevo y una sola corrida de test
-  al final. El paper declara que test se evaluó en un punto de control intermedio y que los
-  cambios posteriores responden al protocolo y al plan, no a esos números.
+  al final. Los cambios posteriores responden al protocolo y al plan, no a los números de test del
+  punto de control intermedio. El paper no reporta esa evaluación (`paper.md`, ítem 11).
 - Ensambles: dos papeles separados.
   - Escalera anidada, para medir el aporte de cada componente:
     `escalón_k = (1 − β_k)·escalón_{k−1} + β_k·componente_k`, con β elegido en P1 en una grilla
@@ -116,9 +116,9 @@ póster: congelamiento `results/v3_frozen.json` y su evaluación de test. Para e
 3. Una prueba sintética del entrenamiento del GRU: los procesos del día t se puntúan con el
    estado anterior y el índice del objetivo dentro del conjunto es el correcto.
 4. Volver a correr el notebook completo desde 0, congelar de nuevo y evaluar test una vez. El
-   paper declara que el GRU y la escalera del perfil se corrigieron después de una evaluación
-   de test anterior, por razones de validación (filtro en el borde de la grilla, escalón con dos
-   cambios), junto con la del punto de control del 2026-11-28.
+   GRU y la escalera del perfil se corrigieron por razones de validación (filtro en el borde de
+   la grilla, escalón con dos cambios). El paper no reporta las evaluaciones de test anteriores
+   (`paper.md`, ítem 11).
 5. Menores: el GRU coseno/64 y los de producto punto eligen la última época (20) en su grupo;
    mencionarlo. Para el póster, la sesión del póster decide si pide figuras del resultado
    principal y de las escaleras (irían en §9).
