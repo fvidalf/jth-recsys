@@ -1,152 +1,174 @@
-# JTH job recommendation — IIC3633 final project
+# Job activity and job-side history for cold-start job recommendation on JTH
 
-Job recommendation on **JTH (Job Tracking History)**, a 7-year dataset of recruiter-curated
-candidate–job processes in France (Romero, Millet & Behar, RecSys '26).
-Course: IIC3633 Sistemas Recomendadores, PUC Chile, 2026-2. Group 5.
+This repository holds the code, results and paper of a study on recommending jobs to candidates
+on **JTH (Job Tracking History)**, a dataset of 42,288 recruiter-curated hiring processes in
+France between 37,554 candidates and 6,011 jobs (Romero, Millet & Behar, RecSys '26). Most
+candidates on JTH are new when they are evaluated and jobs stay open for a few weeks, so the
+task is dominated by cold start and time. The best candidate-to-job model reported by the JTH
+authors is a logistic regression (LR).
 
-- Paper: <https://doi.org/10.1145/3773078.3831846>
-- Official code: <https://github.com/Aunsiels/JTH> (git submodule in `external/JTH`)
+We build a system that blends four scoring models, the official LR, collaborative filtering
+(CF), a TF-IDF content model and a **dynamic job profile** that describes each job by the
+candidates it received in the last 30 days, and that penalizes jobs by their **days without
+activity**. Every parameter is chosen on validation and the configuration is fixed before
+evaluating on test. Ablations that add one component at a time measure what each part adds.
+
+- JTH paper: <https://doi.org/10.1145/3773078.3831846>
+- Official JTH code: <https://github.com/Aunsiels/JTH> (git submodule in `external/JTH`)
 - Data: <https://zenodo.org/records/21390581> (CC BY-NC 4.0, non-commercial research only)
+- Our paper: LaTeX source in [`paper/`](paper/)
 
-Working with a coding agent? Read [`AGENTS.md`](AGENTS.md) first.
+Authors: Rodrigo Rencoret, Andrés Sánchez and Felipe Vidal, Pontificia Universidad Católica de
+Chile, course IIC3633 Recommender Systems (2026).
 
-## Status
+## Main result
 
-- **Stage 1 is done and frozen** (midterm, 2026-11-06). An activity filter on jobs and an
-  ensemble of the paper's logistic regression (LR) with collaborative filtering (CF), chosen
-  on validation, frozen in `results/v2_frozen.json` and evaluated once on test
-  (`results/v2_test.csv`). Best: weighted blend + fixed soft filter, MRR 0.358 vs 0.286 for
-  LR (difference +0.072, 95 % CI [0.061, 0.084]). Source: notebook v2.
-- **Final results** (notebook v3, 2026-11-30). The midterm fixes, Stage 2 (dynamic job profile
-  and a job-side GRU), a nested ensemble ladder and the decomposition of clean CF, chosen on
-  validation with one rule, frozen in `results/v3_frozen.json` and evaluated once on test
-  (`results/v3_test.csv`, the project's second test run). Final system: weighted blend of LR,
-  CF, TF-IDF and the job profile with the shared activity filter, MRR 0.454 vs 0.286 for LR
-  (+0.168, 95 % CI [0.143, 0.193]; +0.182 on warm and +0.159 on new candidates).
-- **Plan:** [`docs/plan/general.md`](docs/plan/general.md), with sub-plans for results, poster
-  and paper.
+Test set of the official split (8,341 queries), official evaluator, mean reciprocal rank (MRR).
+Warm queries come from a candidate with an earlier process, cold ones from a new candidate.
 
-## Setup
+| System | MRR | 95% CI | MRR warm | MRR cold | nDCG@10 |
+|---|---|---|---|---|---|
+| Logistic regression, official code (our re-run) | 0.286 | [0.264, 0.312] | 0.237 | 0.317 | 0.327 |
+| Dynamic job profile + activity filter | 0.441 | [0.403, 0.482] | 0.381 | 0.478 | 0.482 |
+| **Final system**: weighted blend of LR, CF, TF-IDF and profile + activity filter | **0.454** | [0.415, 0.496] | 0.419 | 0.476 | 0.494 |
 
-Requires [uv](https://docs.astral.sh/uv/) and git. Python 3.12 is pinned in `.python-version`
-and uv installs it if needed.
+The final system beats LR by +0.168 MRR (paired 95% CI [0.143, 0.193]). The activity filter
+improves every scoring model evaluated on test, CF helps only candidates with history, and the
+job profile is both the strongest single model and the largest gain. A GRU over each job's
+candidates stays below the profile. Source: `results/v3_test.csv` and
+`results/v3_test_ladders.csv`.
+
+## Reproducing the results
+
+Requires [uv](https://docs.astral.sh/uv/) and git. Python is pinned in `.python-version` and uv
+installs it if needed. Everything runs on CPU.
 
 ```bash
-git clone --recurse-submodules <this repo>   # or: git submodule update --init
-uv sync                                      # Python env + this package (src/jth)
-uv run python scripts/download_data.py       # -> data/raw/ (md5-checked)
-bash scripts/run_upstream.sh                 # official split + baseline predictions (~50 min)
-WITH_SLOW=1 bash scripts/run_upstream.sh     # + logistic regression (~17 min more)
+git clone --recurse-submodules https://github.com/fvidalf/jth-recsys.git
+cd jth-recsys
+uv sync                                       # Python environment + this package (src/jth)
+uv run python scripts/download_data.py        # data -> data/raw/ (checksummed)
+WITH_SLOW=1 bash scripts/run_upstream.sh      # official split + official baselines (~70 min)
+uv run --with jupyter jupyter nbconvert --to notebook --execute --inplace \
+    scripts/02_resultados_finales_v3.ipynb    # every result of the paper (~1 h)
+uv run --with jupyter jupyter nbconvert --to notebook --execute --inplace \
+    scripts/03_boosting_exploratorio.ipynb    # exploratory boosting, validation only
+uv run pytest                                 # tests on synthetic data
 ```
 
-Data, prediction files, figures and LaTeX tables are not versioned. The data comes from
-Zenodo (checksummed), the predictions (~100 MB) are regenerated by `run_upstream.sh`, and
-the figures and tables by the scripts in the table below.
+`run_upstream.sh` runs the official JTH code unmodified and scores its predictions with the
+official evaluator into `results/upstream/results.csv`. Notebook v3 runs the official reference
+models it needs through `scripts/run_references.py`, caches them in `data/cache/references/`,
+and writes every CSV, table and figure listed below. The committed notebooks keep their outputs,
+so their tables can be read without re-running them.
 
-## Reproduce
+The data, prediction files, figures and generated LaTeX tables are not versioned (see
+`.gitignore`). To build the paper, run notebook v3, which writes
+`figures/v3_parameter_analysis.png`, and then `latexmk -pdf main.tex` from `paper/`.
 
-| What | Command | Output |
+## Where each result of the paper comes from
+
+Every number, table and figure of the paper is produced by notebook v3
+(`scripts/02_resultados_finales_v3.ipynb`), with its mechanics in `src/jth/`, except where noted.
+Tables and figures are listed by caption.
+
+| Paper element (caption) | Notebook v3 section | Output file |
 |---|---|---|
-| Official split and baselines (paper code) | `bash scripts/run_upstream.sh` (`WITH_SLOW=1` for LogReg) | `data/upstream_split/`, `results/upstream/*.pkl.gz`, `results/upstream/results.csv` |
-| Baseline table (report, Sec. 4) | `uv run python scripts/make_table.py` | `results/tabla_baselines.tex` |
-| Data table and the numbers quoted in Sec. 2 | `uv run python scripts/estadisticas.py` | `results/tabla_datos.tex` + printed numbers |
-| Figures | `uv run python scripts/figuras.py` | `figures/fig_*.png`, `results/tabla_cobertura.tex` |
-| Our baselines on the official split | `uv run python scripts/run_baselines.py --split upstream` | `results/baselines_upstream.csv` |
-| Paper vs official re-run vs ours | `uv run python scripts/compare.py` | `results/comparison.md` |
-| Reference models on validation (cache for notebooks v2 and v3) | `uv run python scripts/run_references.py --split val` | `data/cache/references/` |
-| Reference models on test (needs a committed freeze) | `uv run python scripts/run_references.py --split test` | `data/cache/references/` |
-| Stage 1: validation, selection, freeze, test | run `scripts/01_datos_y_validacion_v2.ipynb` | `results/v2_*.csv`, `results/v2_frozen.json` |
-| Final results: validation, freeze, second test run, tables and figures | run `scripts/02_resultados_finales_v3.ipynb` | `results/v3_*.csv`, `results/v3_frozen.json`, `results/tabla_v3_*.tex`, `figures/v3_*.png` |
-| *Superseded by v3:* TF-IDF field ablation on validation | `uv run python scripts/tfidf_campos.py` | `results/v2_tfidf_campos.csv` |
-| *Obsolete (reads notebook v1):* validation results | `uv run python scripts/resultados_validacion.py` | `results/validacion_*.csv`, `results/tabla_componentes.tex`, `results/tabla_aportes.tex` |
-| *Obsolete (reads notebook v1):* validation figures | `uv run python scripts/figuras_notebook.py` | `figures/fig_*.png`, `results/figuras_notebook.csv` |
-| Tests | `uv run pytest` | |
+| Time blocks of the evaluation | 1.1 Setup | `results/v3_paper_blocks.csv` |
+| Coverage of an activity window on validation | 1.3 Data figures | `results/v3_data_window_coverage.csv` |
+| Pipeline and alternatives compared at each stage | none, it is a diagram | `paper/fig_method.tex` |
+| Our proposed systems on test | 8 Test run | `results/v3_test.csv` |
+| Official baselines on test | 8 Test run, and `scripts/run_upstream.sh` | `results/paper_reported.csv` (JTH), `results/v3_test.csv`, `results/upstream/results.csv` |
+| Weights of the final blends | 7 Selection and freeze | `results/v3_frozen.json` |
+| Nested ladder on test | 8.1 Ladders on test | `results/v3_test_ladders.csv` |
+| Validation MRR as a function of the main parameters | 6 Parameter analysis | `figures/v3_parameter_analysis.png`, `results/v3_parameter_grids.csv` |
+| P2 MRR of each reference model by filter | 3.1 Three filters on every reference model | `results/v3_filters_all_references.csv` |
+| Paired differences between activity filters on test | 9.1 Tables of the paper's body | `results/v3_paper_model_filter.csv` |
+| Filter parameters chosen on P1 | 3.1 and 4.1 | `results/v3_filters_all_references.csv`, `results/v3_profile_validation.csv` |
+| From the official CF + recency to clean CF | 2.3 Decomposition of clean CF | `results/v3_cf_decomposition_validation.csv`, `results/v3_test_ladders.csv` |
+| Profile and GRU configurations on validation | 4.1 Dynamic job profile, 4.2 GRU | `results/v3_profile_validation.csv`, `results/v3_gru_validation.csv`, `results/v3_gru_seeds_validation.csv` |
+| Blends on P2 | 5.2 Nested ensemble ladder, 5.3 Final system | `results/v3_ensemble_ladder_validation.csv`, `results/v3_final_system_validation.csv` |
+| From validation to test | 8 Test run | `results/v3_validation_vs_test.csv` |
+| TF-IDF ladder and activity-only controls | 3.2 and 3.4 | `results/v3_test.csv`, `results/v3_tfidf_ladder_validation.csv` |
+| Exploratory boosting | notebook `scripts/03_boosting_exploratorio.ipynb` | its committed outputs |
+| Other numbers cited in the text | 9.3 Numbers cited in the text | `results/v3_paper_numbers.csv` |
 
-`run_baselines.py --split test|val` runs our own day-boundary split. Those runs are kept
-out of git because nothing we report uses them.
+Numbers attributed to the JTH paper come from `results/paper_reported.csv`. Every other number is
+ours, and the LaTeX source names the file behind each table and paragraph in a comment.
 
-## Notebooks
+## Evaluation protocol
 
-| Notebook | Status |
-|---|---|
-| `scripts/01_datos_y_validacion.ipynb` (v1) | **Obsolete**, superseded by v2. Kept for history. Its numbers (51 configurations, intervals on the same queries used to choose) are not the midterm's. |
-| `scripts/01_datos_y_validacion_v2.ipynb` (v2) | **Midterm, frozen.** Source of every midterm number. |
-| `scripts/02_resultados_finales_v3.ipynb` (v3) | **Final deliverables.** In English; every result, table and figure of the poster and the paper. Re-running it needs `data/`, `external/JTH`, `uv sync` and the reference caches of `scripts/run_references.py` (val and test, ~25 min each); the notebook runs them if they are missing. A full run from scratch took 56 min on a 24-core laptop, test references included; the GRU runs on CPU. Plan: [`docs/plan/resultados.md`](docs/plan/resultados.md). |
+All reported numbers use the official chronological split (80% train, 20% test, test from
+2024-03-23 to 2025-04-21) and the official evaluator (`external/JTH/code/utils/evaluator.py`).
 
-Notebook v2 reserves the last 12.5 % of the official training period as validation (from
-2023-07-21: 29,599 training processes, 4,231 validation processes, 4,208 queries), split in
-time into P1 (to 2023-12-13) to choose parameters and P2 (from 2023-12-14) to compare
-systems. It tried 335 configurations, froze seven finalists in `results/v2_frozen.json`
-before touching test, refit on the official train and evaluated test once. Intervals come
-from a paired block bootstrap (7-day blocks, 2,000 resamples, seed 42). Its outputs are
-committed, so its tables can be read without the data. Re-running it needs `data/`,
-`external/JTH`, `uv sync` and the reference cache from `scripts/run_references.py`.
+- **Query**: a (candidate, day) pair on which the candidate starts a process. The job of that
+  process is the relevant item, whatever stage the process reached.
+- **Ranking**: each model ranks the jobs created up to that day, using only earlier
+  interactions, and keeps its top 1,000.
+- **Metrics**: MRR (main) and nDCG@10, always split into warm and cold queries.
+- **Validation**: the last 12.5% of the official training period, split in time into P1
+  (2023-07-21 to 2023-12-13), used to choose parameters, and P2 (2023-12-14 to 2024-03-23),
+  used to compare systems. Test is never used for any choice.
+- **Uncertainty**: 95% intervals from a paired block bootstrap over 7-day blocks of queries,
+  with 2,000 resamples (`src/jth/uncertainty.py`).
 
-## Layout
+The sensitive LLM-inferred attributes of the data (sex, nationality, age bucket) are never used
+as features. The JTH authors noised the dates with Laplace noise of scale 5 days.
+
+## Repository layout
 
 ```
-src/jth/data.py          load raw CSVs, build interactions, temporal splits
-src/jth/evaluation.py    our streaming evaluator + metrics (cross-check of the official one)
-src/jth/features.py      skill / area / category tokens shared by both sides
-src/jth/models.py        Random, MostPop, Recency, PopRecency, ItemKNN, ContentTFIDF (proposal-era own pipeline)
-src/jth/context.py       queries, catalog and official evaluator shared by the notebook (v2)
-src/jth/activity.py      daily job activity state, hard and fixed soft filters
-src/jth/activity_model.py  learned P(new process within H days) for the learned soft filter
-src/jth/clean_cf.py      CF without the official catalog leak (summed similarities)
-src/jth/fusion.py        score blends, rank fusion, learned blend
-src/jth/ranking.py       ranking, tie-breaks, metrics on ranks
-src/jth/systems.py       systems as compositions of the pieces above
-src/jth/uncertainty.py   paired block bootstrap
-src/jth/activity_filters.py  v3 filters by rate, with both limits (fixed, learned, hard)
-src/jth/grid.py          v3 one-pass grids, selection, paired ladders, booktabs tables
-src/jth/ensemble.py      v3 blends (free, nested, by history bin, learned) with the shared filter, clean RRF
-src/jth/profile.py       v3 Stage 2 dynamic job profile
-src/jth/sequential.py    v3 Stage 2 job-side GRU (content in and out, trained c2j)
-src/jth/pipeline.py      v3 preparation shared by validation and test
-scripts/                 entry points (table above) and notebooks (see Notebooks)
-docs/plan/               plan for the final deliverables
-tests/                   metric formulas, no-leakage, catalog-filter and Stage 1 checks
-external/JTH/            official code (submodule, pinned, untouched)
-results/                 result summaries (.csv/.md); .tex tables and prediction files are git-ignored
-figures/                 report figures (git-ignored, from scripts/figuras.py and notebook v3)
-references/              recsys.bib (cited in the report); candidatas.bib and revision.bib (verified, not yet cited)
-docs/                    course feedback, plan, report style guide; local PDFs (git-ignored)
+paper/                      LaTeX source of the paper (main.tex, fig_method.tex)
+scripts/
+  02_resultados_finales_v3.ipynb   all results of the paper (notebook v3)
+  03_boosting_exploratorio.ipynb   exploratory XGBoost reranker, validation only
+  download_data.py                 data from Zenodo into data/raw/
+  run_upstream.sh                  official split and official baselines
+  run_references.py                official reference models on validation or test, cached
+src/jth/                    the package behind the notebooks
+  pipeline.py                 preparation shared by validation and test
+  activity_filters.py         hard, fixed soft and learned soft activity filters
+  activity_model.py           probability that a job receives a new process (learned filter)
+  clean_cf.py                 CF with the corrections described in the paper
+  profile.py                  dynamic job profile
+  sequential.py               job-side GRU
+  ensemble.py, fusion.py      weighted, nested, per-bin and learned blends, rank fusion
+  grid.py                     parameter grids, selection, paired ladders, LaTeX tables
+  uncertainty.py              paired block bootstrap
+  context.py, ranking.py      queries, catalog, official evaluator, ranking and tie-breaks
+  boosting.py                 features and training of the exploratory reranker
+  data.py, features.py        raw data loading, TF-IDF tokens shared by candidates and jobs
+tests/                      metric formulas, no future information, filters and blends (synthetic data)
+results/                    result tables (.csv, .json) written by the notebooks and scripts
+external/JTH/               official JTH code (submodule, pinned, unmodified)
+references/                 bibliography of the paper
+figures/                    figures written by the notebooks (not versioned)
+data/                       raw data and caches (not versioned)
+docs/                       project plans and teaching-team feedback (in Spanish)
 ```
 
-## Task and evaluation protocol
+## Project history
 
-Every number we report uses the official split and the official evaluator
-(`external/JTH/code/utils/evaluator.py`). Main task: **c2j**, recommending jobs to a candidate.
+The project went through three notebooks, all kept with their outputs.
 
-- **Interaction**: one candidate–job process, dated by its earliest stage. Any process counts
-  as positive, whatever stage it reached.
-- **Split**: chronological 80/20. Test = 2024-03-23 → 2025-04-21.
-- **Query**: a (candidate, day) pair with at least one process in test. There are 8,341 queries
-  for 8,458 test interactions, because when a candidate starts several processes on the same
-  day the evaluator keeps only one of them as the relevant job.
-- **Ranking**: each model returns its top-1000 jobs per query. Jobs created after the query day
-  are dropped before scoring.
-- **Metrics**: MRR (main) and NDCG@10. Warm = the candidate had an earlier interaction
-  (in train or earlier in the test stream); cold = first appearance.
+- **Proposal.** A first pipeline of our own with simple baselines and our own evaluator, used to
+  cross-check the official one: `src/jth/models.py`, `src/jth/evaluation.py`,
+  `scripts/run_baselines.py` and `scripts/compare.py` (`results/comparison.md`).
+- **First stage** (`scripts/01_datos_y_validacion.ipynb`, superseded by
+  `scripts/01_datos_y_validacion_v2.ipynb`). The activity filter and a blend of LR and CF, with
+  results in `results/v2_*` and mechanics in `src/jth/activity.py`, `systems.py` and
+  `fusion.py`. The scripts `resultados_validacion.py`, `figuras_notebook.py`, `tfidf_campos.py`,
+  `check_v2_reproduces_v1.py`, `make_table.py`, `estadisticas.py` and `figuras.py` belong to
+  this stage and to the reports written before the paper.
+- **Final stage** (`scripts/02_resultados_finales_v3.ipynb`). Everything in the paper: the
+  corrected CF, the job-side models, the nested ladder and the final blends, run from scratch.
 
-Our own evaluator vs the official one:
+[`AGENTS.md`](AGENTS.md) is the working guide for coding agents and records the protocol rules in
+detail.
 
-| | official | ours |
-|---|---|---|
-| ranking depth | top-1000 lists | full catalog |
-| ties in score | sorted by id (or shuffled, per script) | broken uniformly at random (seeded) |
-| several targets for the same query and day | last one overwrites the others | one query with several relevant targets |
-| split (`--split test`) | cut at a row index (one day can fall on both sides) | cut at a day boundary |
+## Citing the data
 
-On the official split, our Popularity, Pop + recency and Recency reproduce the official
-code to within 0.001 MRR in c2j (see `results/comparison.md`).
-
-## Data notes
-
-- Pseudonymised, with timestamps noised by ±5 days (order preserved).
-- Sensitive LLM-inferred attributes (`llm_sex`, `llm_nationality`, `llm_age_bucket`, …) are not
-  used as model features.
-- Licence: CC BY-NC 4.0. Do not attempt re-identification. Cite:
+The data is licensed CC BY-NC 4.0. Do not attempt re-identification.
 
 ```bibtex
 @inproceedings{romero2026jth,
